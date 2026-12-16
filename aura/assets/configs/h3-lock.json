@@ -1,0 +1,81 @@
+{
+ "schema": "worldharness-weights-lock-v1",
+ "_comment": "Weight file sizes and hashes for H3 inference and training. Use aw doctor --verify-weights.",
+ "model_dir": {
+  "repo_id": "Comfy-Org/MiniMax-H3",
+  "revision": "0543966fbdce5ba05709a8f2031c94bdba629b4a",
+  "files": [
+   {
+    "filename": "diffusion_models/minimax_h3_ref2va_bf16.safetensors",
+    "size_bytes": 66280487368,
+    "sha256": "e32c54c1a7b4f5f397f195cea267ccb18806303bb665678c4bee60953bdf3026"
+   },
+   {
+    "filename": "text_encoders/qwen3vl_32b_minimax_h3_bf16.safetensors",
+    "size_bytes": 51506295256,
+    "sha256": "600d567f6a9629c8574e8e7041b199bdd9c59a986afa7906910a81919610607d"
+   },
+   {
+    "filename": "vae/minimax_h3_audio_vae_fp32.safetensors",
+    "size_bytes": 605254808,
+    "sha256": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48"
+   },
+   {
+    "filename": "vae/minimax_h3_video_vae_fp16.safetensors",
+    "size_bytes": 5207808496,
+    "sha256": "7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522"
+   }
+  ]
+ },
+ "processor": {
+  "repo_id": "Qwen/Qwen3-VL-32B-Instruct",
+  "revision": "0cfaf48183f594c314753d30a4c4974bc75f3ccb",
+  "files": [
+   {
+    "filename": "chat_template.json",
+    "size_bytes": 5499,
+    "sha256": "5c72a170d2a4a1a3bc5adad2e689ae28138a9700e5b8c96c0266331e86c0acce"
+   },
+   {
+    "filename": "config.json",
+    "size_bytes": 1474,
+    "sha256": "d2dd0c60d01b9e195d9447c52da61c7302d28828524914c044d9c6e1b81d0427"
+   },
+   {
+    "filename": "generation_config.json",
+    "size_bytes": 269,
+    "sha256": "1e241830b48b397cb0900101421df5450baddc7adf01e5fc86b5615865f3bae4"
+   },
+   {
+    "filename": "merges.txt",
+    "size_bytes": 1671839,
+    "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+   },
+   {
+    "filename": "preprocessor_config.json",
+    "size_bytes": 390,
+    "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+   },
+   {
+    "filename": "tokenizer_config.json",
+    "size_bytes": 10868,
+    "sha256": "c2da771801886ad9ae98181793ffd3dfb7f1af30f6f7c6a4e15d7dbba52e2399"
+   },
+   {
+    "filename": "tokenizer.json",
+    "size_bytes": 7032403,
+    "sha256": "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7"
+   },
+   {
+    "filename": "video_preprocessor_config.json",
+    "size_bytes": 385,
+    "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13"
+   },
+   {
+    "filename": "vocab.json",
+    "size_bytes": 2776833,
+    "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+   }
+  ]
+ }
+}

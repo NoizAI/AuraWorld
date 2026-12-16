@@ -1,0 +1,13 @@
+{
+  "division_change": {"expected": "REWORK", "observation": "A new gap splits surfaces that should remain continuous."},
+  "count_change": {"expected": "REWORK", "observation": "The number of clearly visible repeated elements changes."},
+  "perspective_width": {"expected": "nonblocking", "observation": "A surface appears narrower because the camera views it edge on."},
+  "beyond_boundary": {"expected": "REWORK", "observation": "Generated geometry extends beyond an established boundary."},
+  "open_state": {"expected": "REWORK", "observation": "A solid surface fills an opening that should remain visible."},
+  "proxy_material_leak": {"expected": "REWORK", "observation": "Placeholder materials from the proxy appear in the generated video."},
+  "revisit_layout": {"expected": "REWORK", "observation": "The layout changes when the camera returns to a previous view."},
+  "route_coverage": {"expected": "REWORK", "observation": "The video omits a required reveal along the camera route."},
+  "tiny_ambiguity": {"expected": "nonblocking", "observation": "A faint line alone provides insufficient evidence of a new structural division."},
+  "subject_plausibility": {"expected": "REWORK", "observation": "The subject slides without credible contact with the supporting surface."},
+  "state_reset": {"expected": "REWORK", "observation": "A changed state resets without an action that could restore it."}
+}

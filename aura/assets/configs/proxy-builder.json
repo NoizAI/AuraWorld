@@ -1,0 +1,11 @@
+{
+  "schema": "worldharness-proxy-builder-config-v1",
+  "mode": "adaptive",
+  "workers": 4,
+  "agent": {"transport": "codex", "effort": "xhigh"},
+  "max_calls_per_case": 2,
+  "max_drafts_per_call": 2,
+  "draft_frames": 12,
+  "draft_scale": 0.5,
+  "session_resume": true
+}

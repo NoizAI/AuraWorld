@@ -1,0 +1,13 @@
+{
+ "note": "Set members to existing runs and edit slots to match the GPUs assigned to this controller.",
+ "members": [{"run": "sample-train"}, {"run": "sample-test", "cases": ["T201", "T202"]}],
+ "lanes": [
+  {"name": "local", "kind": "local", "slots": [],
+   "bind": "cuda_visible_devices", "env": {"OMP_NUM_THREADS": "8"},
+   "accepts": ["pilot", "repair", "bulk", "evaluation"]}
+ ],
+ "resources": {"review_workers": 3, "proposal_workers": 1, "cpu_workers": 2, "image_workers": 1,
+               "max_pending_reviews": null, "review_failure_threshold": 2, "review_failure_window": 8,
+               "repair_reserved_gpus": 0,
+               "drain_timeout_seconds": 300, "max_runtime_seconds": null}
+}

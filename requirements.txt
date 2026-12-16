@@ -1,0 +1,22 @@
+# Linux dependencies outside pip (see README)
+# Agents require Codex CLI and Bubblewrap with user namespaces enabled.
+# Video processing requires FFmpeg. Three.js uses Chromium and its system libraries.
+# After installing Playwright, run `python -m playwright install --with-deps chromium`.
+
+# Scene construction, proxy rendering and media processing
+numpy==2.2.6
+scipy==1.15.3
+pillow==12.1.0
+av==14.0.1
+toml==0.10.2
+pybullet==3.2.7
+playwright==1.65.2
+
+# Video generation, training and evaluation on Linux x86-64 (CUDA 12.8)
+# ./setup-env.sh also installs the pinned H3 backend and its dependencies.
+torch==2.9.1
+torchvision==0.24.1
+accelerate==1.6.0
+huggingface-hub==0.34.3
+safetensors==0.4.5
+tensorboard==2.20.0

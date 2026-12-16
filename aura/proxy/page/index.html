@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>worldharness proxy page</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="module">
+// Bootstrap for the engine's proxy page. It loads the vendored Three.js, loads the contract shell
+// (which in turn imports the scene module's own ./world.js), and fixes the world's up axis before
+// any geometry is built. Everything the Python side talks to — window.proxy / window.proxyReady —
+// is set by ./shell.js.
+//
+// This file and shell.js are the engine's own page: generic, no scene vocabulary, byte-stable, so
+// they can be copied into a build workdir and hashed like a prompt template. Only world.js changes
+// per scene (see aura/proxy/threejs.py).
+import * as THREE from './vendor/three.module.js';
+import './shell.js';
+
+// Harness convention: X right, Y forward, Z up; meters (world.geometry's coordinates string).
+THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
+</script>

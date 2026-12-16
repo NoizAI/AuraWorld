@@ -1,0 +1,25 @@
+{
+  "aliases": {
+    "沙发": "sofa",
+    "客厅沙发": "sofa",
+    "客厅的沙发": "sofa",
+    "厨房": "sink",
+    "水槽": "sink",
+    "厨房水槽": "sink",
+    "厨房的水槽": "sink",
+    "水龙头": "faucet",
+    "餐桌": "dining-table",
+    "茶几": "coffee-table",
+    "冰箱": "fridge",
+    "电视": "television",
+    "左门": "door-left",
+    "左边的门": "door-left",
+    "中门": "door-middle",
+    "中间的门": "door-middle",
+    "右门": "door-right",
+    "右边的门": "door-right",
+    "后墙左门": "rear-door-left",
+    "后墙中门": "rear-door-middle",
+    "后墙右门": "rear-door-right"
+  }
+}

@@ -1,0 +1,8 @@
+{
+ "_comment": "Per-case input strategy. A run freezes these text limits with its scene content declaration.",
+ "schema": "worldharness-input-strategy-v1",
+ "id": "round2-adaptive-inputs",
+ "version": 1,
+ "video_body_chars": 2200,
+ "repair_chars": 900
+}

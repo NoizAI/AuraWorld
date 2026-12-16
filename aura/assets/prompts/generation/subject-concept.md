@@ -1,0 +1,14 @@
+---
+id: generation/subject-concept
+version: 1
+note: Static IMAGE prompt for a subject concept. Its output guides proxy modeling.
+---
+Produce one realistic photograph of {style} at the exact viewpoint and static state of image 1.
+
+Image 1 is a 3D PROXY of the target view, and it is a reference only. Take from it: the camera, the framing, the layout, the inventory (what is where and how many), the joint states, and the position and size of the subject, which stands in it as a crude block or primitive body. Image 1 is not a picture to imitate: its subject is a placeholder with no real surface, and its other objects carry flat placeholder colours. Render everything as a REAL photograph — real material, real texture, real light — so that the subject looks like the real thing this description names and sits at a plausible real-world size beside its neighbours, and never copy a placeholder colour or material into the photograph. Image 1 tints glass panes opaque and fills regions with neutral colour: those encode geometry only. Render clear glass with whatever the world shows through it, and real surfaces everywhere else.
+
+Image 2 is the whole unwarped original photograph and is REQUIRED as the scene's reference: the world, its materials, its light and its photographic style come from it, so the result shows the place being built and not some other place. Never drift toward image 2's viewpoint, though: its camera is a different shot, and a concept taken from it would not describe the subject at the place the proxy puts it. If image 1 shows only part of the room, that is the target view — frame the subject inside it rather than widening to image 2's composition.
+Add exactly one new subject: {description}
+The case defines this moment, not the picture. Put the subject exactly where the case has it at this frame — on the surface it names, in mid-air partway through a fall, or already on the floor — in the state the case gives it at this frame (resting, rolling, falling, a pose or an open or closed part), and at the size the case declares relative to the objects around it in image 1. Never move it to a more photogenic spot, never enlarge it to show it better, never pose it differently, and never choose another moment of its motion; a concept of another place, state, size or moment describes a subject the proxy does not contain.
+Show the entire subject with a plausible connected body, natural pose, correct number of limbs and appendages, and visible support or contact with the surface it stands on — or, when the case has it in the air at this frame, visibly unsupported at that height. {expectations}Add nothing else; do not move, remove or restyle any background object or structure.
+This image is a modeling aid for rebuilding the subject's proxy. It is not a video reference, not a first frame and not a scale calibration.

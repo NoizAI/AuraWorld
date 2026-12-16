@@ -1,0 +1,5 @@
+{
+ "_comment": "Group recurring independent review findings by scene and structure.",
+ "min_cases": 3,
+ "quote_chars": 220
+}

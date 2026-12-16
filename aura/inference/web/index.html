@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AuraWorld Studio</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body inert>
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M15 2 28 9v12l-13 7-13-7V9zM2 9l13 7 13-7M15 16v12M8 6l13 7v11M22 6 9 13v11"/>
+    </svg>
+    AuraWorld <span id="scene"></span>
+  </div>
+  <nav aria-label="Generation stages">
+    <button id="live" aria-pressed="true"><i data-icon="cube"></i><span>Scene<small></small></span></button>
+    <b></b>
+    <button id="proxy" disabled><i data-icon="film"></i><span>Proxy<small></small></span></button>
+    <b></b>
+    <button id="video" disabled><i data-icon="play"></i><span>H3 video<small></small></span></button>
+  </nav>
+  <button id="history" title="Take history" aria-haspopup="dialog"><i data-icon="history"></i>History <span id="take"></span><i data-icon="down"></i></button>
+</header>
+<main>
+  <aside id="inspector" aria-label="Take details">
+    <section>
+      <h2>World state <span id="saved"></span></h2>
+      <div id="stateTime"></div>
+      <div id="lineage"></div>
+      <div id="cast"></div>
+      <div id="timers"></div>
+    </section>
+    <section>
+      <h2>H3 renderer</h2>
+      <div id="adapter"></div>
+      <div id="device"></div>
+      <div id="setup"></div>
+    </section>
+    <section id="takes">
+      <h2>Recent takes</h2>
+      <div id="strip"></div>
+    </section>
+  </aside>
+  <section id="monitor" aria-label="Scene monitor">
+    <div id="frame">
+      <canvas tabindex="0" aria-label="Live 3D scene. Use WASD to move, drag to look."></canvas>
+      <div id="guides">
+        <b></b><b></b><b></b><b></b>
+        <div class="hud"><span id="indicator"></span><span id="time">00:00:00</span></div>
+        <div class="hud" id="lens"></div>
+        <div id="labels"></div>
+        <div id="hints"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span id="vertical"><kbd>Q</kbd><kbd>E</kbd> Height</span><span><i data-icon="mouse"></i>Drag to look</span></div>
+        <div id="pad"><button data-key="w">↑</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button></div>
+      </div>
+      <video hidden controls playsinline loop muted></video>
+    </div>
+    <div id="notice" role="status">Loading scene…</div>
+  </section>
+  <section class="tools">
+    <div id="modes">
+      <button id="camera" aria-pressed="true"><i data-icon="camera"></i>Camera</button>
+      <select id="actor" aria-label="Selected person" title="Choose who to control or add a new person"></select>
+      <button id="person"><i data-icon="user"></i><span>Add person</span></button>
+    </div>
+    <div id="transport">
+      <button id="record" title="Record movement (R)"><span class="dot"></span><span>Record</span></button>
+      <span id="duration"></span>
+      <button id="clear" hidden title="Discard recording" aria-label="Discard recording"><i data-icon="close"></i></button>
+    </div>
+    <div id="review" hidden>
+      <button id="branch"><i data-icon="branch"></i>Continue from end</button>
+      <button id="adopt">Set as current</button>
+      <button id="render"><i data-icon="play"></i>Render video</button>
+      <a id="download" download title="Download clip" aria-label="Download clip"><i data-icon="download"></i></a>
+    </div>
+    <div class="right">
+      <button id="details" aria-expanded="false" aria-controls="inspector">State</button>
+      <button id="reset" title="Reset live scene" aria-label="Reset live scene"><i data-icon="reset"></i></button>
+      <button id="expand" title="Toggle fullscreen" aria-label="Toggle fullscreen"><i data-icon="expand"></i></button>
+    </div>
+  </section>
+</main>
+<footer>
+  <div id="job" role="status" hidden><progress max="1"></progress><span></span></div>
+  <form>
+    <label id="attach" title="Attach reference image">
+      <i data-icon="image"></i><img hidden alt="Reference">
+      <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Attach reference image">
+    </label>
+    <button type="button" id="remove" hidden title="Remove reference" aria-label="Remove reference"><i data-icon="close"></i></button>
+    <span id="path" hidden></span>
+    <textarea rows="2" aria-label="Prompt" placeholder="Describe the action for the next proxy…"></textarea>
+    <div id="actions">
+      <select id="route" aria-label="Prompt handling" title="Auto uses local controls when possible. Agent always uses the planner. Both modes may incur charges.">
+        <option value="auto">Auto</option>
+        <option value="agent">Agent</option>
+      </select>
+      <button type="button" id="hold" title="Set prompt to hold the current view">Hold</button>
+      <button type="button" id="preview" title="Play a new proxy without changing the saved scene"><i data-icon="film"></i>Preview proxy</button>
+      <button id="run" type="submit"><i data-icon="play"></i><span>Generate</span></button>
+    </div>
+  </form>
+</footer>
+<dialog>
+  <div class="heading"><strong>Take history</strong><button id="close" aria-label="Close history"><i data-icon="close"></i></button></div>
+  <div id="list"></div>
+</dialog>
+<script type="module" src="/studio.js"></script>
+</body>
+</html>

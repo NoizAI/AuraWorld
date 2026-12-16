@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AuraWorld · Scene preview</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f3;--panel:#fff;--text:#19231f;--muted:#58675e;--line:#dce2dc;--active:#243e32;--onactive:#fff;--warning:#8a4d10;--success:#226242}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}main{max-width:1480px;margin:auto;padding:26px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:22px}h1{font-size:26px;line-height:1.3;margin:0 0 6px;font-weight:600}p{margin:0}.muted{color:var(--muted)}.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}.status{padding:8px 13px;background:var(--panel);border-radius:7px;border:1px solid var(--line);font-weight:500}.status.warning{color:var(--warning)}.status.success{color:var(--success)}.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:0;min-width:0}figcaption{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;font-weight:500}.frame{position:relative;aspect-ratio:var(--scene-aspect,16 / 9);background:#c7d2df;overflow:hidden;border-radius:8px}.frame>img{display:block;width:100%;height:100%;object-fit:contain}.frame canvas{display:block;width:100%;height:100%;touch-action:none}.caption{font-size:13px;color:var(--muted);margin:7px 0 0}.toolbar{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:19px 0 14px}.group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}button{font:inherit;color:var(--text);border:1px solid var(--line);background:var(--panel);padding:7px 13px;border-radius:6px;cursor:pointer}button:hover{border-color:var(--muted)}button[aria-pressed="true"]{background:var(--active);border-color:var(--active);color:var(--onactive)}button:focus-visible,input:focus-visible{outline:3px solid #579ec9;outline-offset:3px}label{display:inline-flex;align-items:center;gap:6px;padding:7px 4px;white-space:nowrap}input{accent-color:var(--active)}.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:18px}.metric{padding:12px 16px;background:var(--panel);min-width:0}.metric small{display:block;color:var(--muted);margin-bottom:3px}.metric strong{font-weight:500;font-size:17px;font-variant-numeric:tabular-nums}.inspection{margin-top:15px;padding:13px 16px;border:1px solid var(--line);background:var(--panel);border-radius:8px;overflow-wrap:anywhere}.inspection strong{font-weight:500}details{margin-top:17px}summary{cursor:pointer;font-weight:500}.findings{margin:10px 0;padding-left:22px;overflow-wrap:anywhere}.findings li{margin:5px 0}footer{margin-top:20px;font-size:13px;color:var(--muted)}#error{margin-top:16px;color:var(--warning);white-space:pre-wrap}#loading{position:absolute;inset:0;display:grid;place-content:center;background:#d9e1e8;color:#263a47}#loading[hidden]{display:none}.view-tag{position:absolute;left:12px;bottom:10px;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;pointer-events:none}
+@media(max-width:820px){main{padding:18px}.compare{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.metric:last-child{grid-column:1/-1}h1{font-size:23px}.toolbar{gap:9px}button{padding:8px 12px}.frame{border-radius:6px}}
+@media(prefers-color-scheme:dark){:root{--bg:#151c19;--panel:#1e2823;--text:#e1e9e4;--muted:#acbbb1;--line:#35473d;--active:#c4dccd;--onactive:#1a2c22;--warning:#edc08a;--success:#a0d5b4}}
+.group[hidden]{display:none}
+</style>
+<script type="importmap">__IMPORTMAP__</script>
+<script id="viewer-data" type="application/json">__PAYLOAD__</script>
+</head>
+<body>
+<main>
+<header><div><p class="eyebrow">GT → Structural 3D proxy</p><h1>Scene preview</h1><p id="version" class="muted">Reading scene details…</p></div><div id="acceptance" class="status">Loading</div></header>
+<section class="compare" aria-label="Reference and reconstructed scene">
+<figure><figcaption><span>Reference photo</span><span class="muted">Appearance and layout</span></figcaption><div class="frame"><img id="reference" src="__REFERENCE__" alt="Original world reference"><svg id="gt-evidence" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" hidden></svg></div><p class="caption">Compare placement, scale, shape and occlusion. Outlines mark evidence in the photo. Depth is estimated.</p></figure>
+<figure><figcaption><span>3D proxy</span><span id="view-label" class="muted">Original view</span></figcaption><div class="frame" id="proxy-canvas" role="img" aria-label="Interactive 3D model with orbit and zoom controls"><div id="loading">Building the scene…</div><span class="view-tag" id="camera-tag">Original view</span></div><p class="caption">Drag to orbit · Shift-drag or right-drag to pan · Scroll to zoom · Click to inspect</p></figure>
+</section>
+<section class="toolbar" aria-label="Scene controls">
+<div class="group" aria-label="Camera angles"><button data-view="gt" aria-pressed="true">Original view</button><button data-view="overview" aria-pressed="false">Overview</button><button data-view="behind" aria-pressed="false">Back</button><button data-view="left" aria-pressed="false">Left</button><button data-view="right" aria-pressed="false">Right</button></div>
+<div class="group" id="exploration-views" aria-label="Route destinations" style="display:none"></div>
+<div class="group" id="motion-controls" hidden><button id="play-motion" aria-pressed="false">Play checked motion</button><button id="reset-motion">Reset motion</button><label>Motion progress<input id="motion-position" type="range" min="0" value="0" step="1" aria-label="Motion progress"></label><span id="motion-label" class="caption"></span></div>
+<div class="group" id="npc-live-controls" hidden><button id="npc-live-play" aria-pressed="false">Run NPCs</button><button id="npc-live-reset">Reset</button><button id="npc-live-area">NPC activity</button><span id="npc-live-clock" class="caption">World time 0.00 s</span><span id="npc-live-status" class="caption"></span></div>
+<div id="control-panel" hidden style="width:100%;min-width:0"><label style="display:flex;flex-wrap:wrap;max-width:100%">Parts <select id="control-choice" aria-label="Select a moving part" style="min-width:0;max-width:100%"></select></label><div id="control-inputs"></div><p class="caption">Drag to move the part. Selecting another part or the original view resets it.</p></div>
+<div class="group"><label><input id="show-evidence" type="checkbox">Show outlines</label><label><input id="show-subject" type="checkbox" checked>Subject</label><label><input id="show-background" type="checkbox" checked>Background</label><label><input id="wireframe" type="checkbox">Wireframe</label></div>
+</section>
+<section class="metrics" aria-label="Scene and check results">
+<div class="metric"><small>Meshes</small><strong id="entity-count">—</strong></div><div class="metric"><small>Triangles</small><strong id="triangle-count">—</strong></div><div class="metric"><small>Builder review</small><strong id="self-status">—</strong></div><div class="metric"><small>Static checks</small><strong id="static-status">—</strong></div><div class="metric"><small>Motion checks</small><strong id="dynamic-status">—</strong></div>
+</section>
+<aside class="inspection" aria-live="polite"><strong id="selected-name">Click an object to inspect it</strong><p id="selected-meta" class="muted">Select a mesh to see its name, scope, collision setting and triangle count.</p></aside>
+<details id="findings-panel"><summary>Check results</summary><ul id="findings" class="findings"></ul></details>
+<details id="review-panel"><summary>Independent review and builder responses</summary><p class="caption">Each finding refers to a specific snapshot. The builder reports which issues it addressed and why.</p><ul id="review-findings" class="findings"></ul></details>
+<details id="probe-panel" open><summary>Motion preview</summary><p class="caption">The harness rendered these camera paths during the delivery audit. Look for gaps or changes in the scene as the camera moves.</p><section class="compare" id="probe-videos"></section></details>
+<details id="render-evidence"><summary>Reference renders</summary><p class="caption" id="binding-label"></p><section class="compare"><figure><figcaption>Three.js frame from the interactive renderer</figcaption><div class="frame"><img id="canonical-frame" alt="Reference frame at the original camera position"></div></figure><figure><figcaption>Geometry check · Materials may differ</figcaption><div class="frame"><img id="formal-frame" alt="Geometry check for this scene"></div></figure></section></details>
+<details id="reference-panel" open><summary>Reference views accepted by the builder</summary><p class="caption">Compare each generated view with the current proxy from the same angle. Expand the original proxy to inspect the generation input. The independent review is recorded separately.</p><section id="reference-views"></section></details>
+<section class="inspection" id="user-review"><h2 style="font-size:19px;margin-top:0">Review this scene</h2>
+<p class="muted">Your feedback applies to this revision. Download the file, then import it into the harness to record your decision.</p>
+<p><label for="review-actor">Reviewer</label><input id="review-actor" placeholder="Name or ID" maxlength="200"></p>
+<p><label for="review-target">Send changes to</label><select id="review-target"><option value="BUILD">Scene Builder (evidence, placement, geometry or color)</option></select></p>
+<p><label for="review-feedback">Feedback</label><textarea id="review-feedback" rows="4" maxlength="12000" style="display:block;width:100%;font:inherit" placeholder="Describe what looks right and what needs work. You can refer to a selected object or outline."></textarea></p>
+<div class="group" style="margin-top:12px"><button id="approve-model" disabled>Approve and download</button><button id="rework-model" disabled>Request changes and download</button></div><p id="feedback-status" class="caption" aria-live="polite">Feedback is available once the scene loads and passes the display check.</p>
+<p class="caption">Import with<code id="feedback-command"></code></p></section>
+<p id="error" role="alert" hidden></p>
+<footer>Groups use approximate layouts and simplified shapes. The reference subject is a temporary overlay. Display settings leave the scene and its checks unchanged. The page includes the model and reference photo for offline use.</footer>
+</main>
+<script type="module">
+const data=JSON.parse(document.getElementById('viewer-data').textContent);
+const meta=data.metadata, layout=data.layout, figure=data.subject;
+const el=id=>document.getElementById(id);
+el('feedback-command').textContent=`aw world decide ${meta.build} --feedback-file ${meta.build}-${meta.revision}-feedback.json`;
+function exportFeedback(decision){
+ const actor=el('review-actor').value.trim(),feedback=el('review-feedback').value.trim();
+ if(!actor||!feedback){el('feedback-status').textContent='Enter your name and feedback.';return}
+ if(!window.viewerReady){el('feedback-status').textContent='Wait for the scene to finish loading and checking.';return}
+ const request={schema:'worldharness-visual-feedback-v1',build:meta.build,revision:meta.revision,version:meta.presentation_version,
+ decision,actor,feedback,basis:window.previewFeedbackBasis||'interactive',repair_stage:decision==='REWORK'?el('review-target').value:null};
+ const blob=new Blob([JSON.stringify(request,null,2)+'\n'],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=`${meta.build}-${meta.revision}-feedback.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ el('feedback-status').textContent='Feedback downloaded. Use the command above to import it.';
+}
+el('approve-model').onclick=()=>exportFeedback('APPROVE');el('rework-model').onclick=()=>exportFeedback('REWORK');
+
+if(data.reference_views?.length){for(const r of data.reference_views){const group=document.createElement('article');const title=document.createElement('h3');title.textContent=r.id;const figure=(name,frame)=>{const f=document.createElement('figure'),c=document.createElement('figcaption'),m=document.createElement('img');c.textContent=`${name} · ${frame.size.join(' × ')}`;m.src=frame.data_url;m.alt=`${r.id} ${name}`;m.style.width='100%';m.style.display='block';f.append(c,m);return f};const pair=document.createElement('div');pair.className='compare';pair.append(figure('Reference',r.image));if(r.current_proxy||r.proxy)pair.append(figure(r.current_proxy?`Current scene · ${r.current_proxy.revision}`:'Original proxy',r.current_proxy||r.proxy));group.append(title,pair);if(r.current_proxy){const original=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Show the proxy used to generate this view';original.append(summary,figure('Generation input',r.proxy));group.append(original)}const note=document.createElement('p');note.className='caption';note.textContent=r.view.note||'';group.append(note);
+ if(r.reason||!r.proxy){
+  const reason=document.createElement('p');
+  reason.className='caption';
+  reason.textContent=r.reason?`Builder review · ${r.reason}`:'No proxy comparison is available for this view.';
+  group.append(reason);
+ }
+ el('reference-views').append(group)}}else{el('reference-panel').hidden=true}
+if(meta.review_findings?.length){for(const finding of meta.review_findings){const li=document.createElement('li');li.textContent=finding;el('review-findings').append(li)}}else{el('review-panel').hidden=true}
+if(data.probe_videos&&data.probe_videos.length){for(const v of data.probe_videos){const f=document.createElement('figure');const c=document.createElement('figcaption');c.textContent=`${v.case_id} · ${v.description}${v.status?' · Automated check '+v.status:''}`;const m=document.createElement('video');m.src=v.data_url;m.controls=true;m.muted=true;m.loop=true;m.playsInline=true;m.style.width='100%';f.append(c,m);el('probe-videos').append(f)}}else{el('probe-panel').hidden=true}
+if(data.evidence_frames){el('canonical-frame').src=data.evidence_frames.threejs.data_url;el('formal-frame').src=data.evidence_frames.formal.data_url;el('binding-label').textContent=`${meta.revision} · Original camera · ${meta.render_binding.size.join(' × ')} · The frame uses the source and measurements for this revision. ${meta.active_revision?'The builder is working on '+meta.active_revision+'. This page shows '+meta.revision+'.':''}`}else{el('render-evidence').hidden=true}
+document.documentElement.style.setProperty('--scene-aspect',`${layout.camera.image[0]} / ${layout.camera.image[1]}`);
+const evidence=el('gt-evidence'),svgNS='http://www.w3.org/2000/svg';
+evidence.setAttribute('viewBox',`0 0 ${layout.camera.image[0]} ${layout.camera.image[1]}`);
+for(const region of [...(layout.focus_regions||[]).map(r=>({...r,type:'focus',points:[[r.box[0],r.box[1]],[r.box[2],r.box[1]],[r.box[2],r.box[3]],[r.box[0],r.box[3]]]})),...(layout.open_regions||[]).map(r=>({...r,type:'open'})),...(layout.visibility_regions||[]).map(r=>({...r,type:'visible'}))]){
+ const color={focus:'#ffe779',open:'#40ffca',visible:'#ff8dbd'}[region.type];
+ const polygon=document.createElementNS(svgNS,'polygon');polygon.setAttribute('points',region.points.map(p=>p.join(',')).join(' '));polygon.setAttribute('fill',color);polygon.setAttribute('fill-opacity','.06');polygon.setAttribute('stroke',color);polygon.setAttribute('stroke-width','3');
+ const title=document.createElementNS(svgNS,'title');title.textContent=region.id;polygon.append(title);evidence.append(polygon);
+ if(region.type==='focus'){const text=document.createElementNS(svgNS,'text');text.setAttribute('x',region.points[0][0]+4);text.setAttribute('y',region.points[0][1]-5);text.setAttribute('fill',color);text.setAttribute('font-size','17');text.setAttribute('paint-order','stroke');text.setAttribute('stroke','#17221e');text.setAttribute('stroke-width','3');text.textContent=region.id;evidence.append(text)}
+}
+el('show-evidence').addEventListener('change',()=>{evidence.hidden=!el('show-evidence').checked;evidence.style.display=el('show-evidence').checked?'block':'none'});
+evidence.style.display='none';
+el('version').textContent=`${meta.build} · ${meta.revision} · Measurements ${meta.trace_revision} · Requested ${meta.model||'Model unspecified'}${meta.effort?' / '+meta.effort:''}`;
+const ready=meta.stage==='READY'&&meta.accepted===meta.revision;
+if(meta.delivery_mode==='diagnostic'||meta.read_only)el('user-review').hidden=true;
+el('acceptance').textContent=meta.read_only?'Scene assets · Read only':ready?'Checks passed · Review pending':meta.delivery_mode==='diagnostic'?'Diagnostic preview · Cannot promote':'Candidate pending review';
+el('acceptance').classList.add(ready?'success':'warning');
+el('self-status').textContent=meta.self_review==='PASS'?'PASS':meta.self_review==='REWORK'?'REWORK':'No verdict';
+el('static-status').textContent=meta.checks?.schema?(meta.checks.problems?.length?'Failed':'Passed'):(meta.preview_status==='FAIL'?'Preview failed':'Incomplete');
+el('dynamic-status').textContent=meta.diagnostic?`Sample ${meta.diagnostic.passed}/${meta.diagnostic.routes} · Full check pending`:meta.probe_verdict==='PASS'?'Passed':meta.probe_problems?.length?'Failed':'Incomplete';
+const issues=[...(meta.problems||[]),...(meta.probe_problems||[])];
+if(!issues.length)issues.push(ready?'Static and motion checks passed. Visual confirmation is pending.':'No failures recorded. Incomplete checks remain open.');
+for(const issue of issues){const li=document.createElement('li');li.textContent=issue;el('findings').append(li)}
+if(meta.read_only){el('version').textContent=meta.build+' · Scene package';el('findings-panel').hidden=true;document.querySelectorAll('.metrics .metric').forEach((m,i)=>{if(i>1)m.hidden=true});document.querySelector('.metrics').style.gridTemplateColumns='repeat(2,1fr)';el('reference-panel').querySelector('summary').textContent='Scene references';el('reference-panel').querySelector('p').textContent='These references retain their original usage notes and review history.'}
+el('findings-panel').open=false;
+el('findings-panel').querySelector('summary').textContent=`Checks (${issues.length})`;
+try{
+const THREE=await import('proxy/vendor/three.module.js');
+await import('viewer/shell.js');
+const host=el('proxy-canvas');
+const rect=()=>host.getBoundingClientRect();
+const proxy=window.proxy;
+const renderSize=meta.render_binding?.size||[768,Math.round(768*layout.camera.image[1]/layout.camera.image[0])];
+proxy.init({layout,width:renderSize[0],height:renderSize[1],near:.05,far:600});
+const scene=window.__proxyViewerAccess();
+let controlObjects={};const controlFrames=new Map();const controlSliders=[];const controlRows=new Map();
+function applyControls(){controlObjects={};for(const frame of controlFrames.values())Object.assign(controlObjects,frame.objects);invalidate()}
+function resetControls(){controlFrames.clear();controlObjects={};for(const slider of controlSliders){slider.value=slider.dataset.rest;slider.parentElement.querySelector('output').textContent=' 0'+slider.dataset.unit}}
+for(const operation of data.control_preview||[]){
+ el('control-panel').hidden=false;
+ const label=document.createElement('label');label.style.display=controlRows.size?'none':'block';label.style.margin='6px 0';label.style.whiteSpace='normal';label.style.overflowWrap='anywhere';label.title=operation.description;controlRows.set(operation.id,label);const option=document.createElement('option');option.value=operation.id;option.textContent=operation.label||operation.id;el('control-choice').append(option);
+ const title=document.createElement('span');title.textContent=operation.label||operation.id;title.hidden=true;
+ const slider=document.createElement('input');slider.type='range';slider.min=0;slider.max=operation.frames.length-1;slider.step=1;
+ const rest=operation.frames.findIndex(f=>Math.abs(f.value)<1e-9);slider.value=rest;slider.dataset.rest=rest;slider.dataset.control=operation.id;
+ slider.setAttribute('aria-label',operation.description);slider.style.width='min(500px,100%)';
+ const amount=document.createElement('output');const unit=operation.kind==='prismatic'?' m':'°';slider.dataset.unit=unit;
+ function changed(){resetMotion();const frame=operation.frames[Number(slider.value)];amount.textContent=' '+frame.value.toFixed(2)+unit;controlFrames.set(operation.id,frame);applyControls()}
+ slider.addEventListener('input',changed);amount.textContent=' 0'+unit;controlSliders.push(slider);
+ const focus=document.createElement('button');focus.type='button';focus.textContent='Inspect part';focus.addEventListener('click',()=>{eye.set(operation.approach[0],operation.approach[1],operation.approach[2]+1.50);target.fromArray(operation.contact);fov=65;free();invalidate()});label.append(title,document.createTextNode(' '),focus,document.createElement('br'),slider,amount);el('control-inputs').append(label);
+}
+
+el('control-choice').addEventListener('change',()=>{resetControls();resetMotion();for(const [id,row] of controlRows)row.style.display=id===el('control-choice').value?'block':'none';controlRows.get(el('control-choice').value)?.querySelector('button')?.click();invalidate()});
+let meshCount=0,triangles=0;
+scene.world.traverse(mesh=>{if(mesh.isMesh){meshCount++;triangles+=(mesh.geometry.index?mesh.geometry.index.count:mesh.geometry.attributes.position.count)/3}});
+el('entity-count').textContent=meshCount.toLocaleString();el('triangle-count').textContent=triangles.toLocaleString();
+const canvas=scene.renderer.domElement;
+canvas.style.width='100%';canvas.style.height='100%';
+let eye=new THREE.Vector3(0,0,0),target=new THREE.Vector3(...layout.camera.target),fov=layout.camera.horizontal_fov;
+let pending=false,selected=null,oldMaterial=null,drag=null;
+const motion=data.motion_preview;let motionPlaying=false,motionElapsed=0,motionStart=0,motionObjects={};
+const live={playing:false,time:0,wall:0,base:0,session:'',generation:0,chunks:new Map(),pending:new Set()};
+function liveButton(){el('npc-live-play').textContent=live.playing?'Pause NPCs':'Run NPCs';el('npc-live-play').setAttribute('aria-pressed',String(live.playing))}
+function pauseLive(){live.playing=false;liveButton();if(window.__npcLiveState)window.__npcLiveState.playing=false}
+function resetLive(){pauseLive();live.time=0;live.base=0;live.generation++;live.session=crypto.randomUUID().replaceAll('-','');live.chunks.clear();live.pending.clear();el('npc-live-clock').textContent='World time 0.00 s';motionObjects={};window.__npcLiveState={time:0,playing:false,states:{}}}
+async function fetchLive(start){
+ if(live.pending.has(start)||live.chunks.has(start))return;
+ const generation=live.generation;live.pending.add(start);
+ try{const response=await fetch('/npc-chunk?session='+live.session+'&time='+start);if(!response.ok)throw Error('State service returned '+response.status);
+  const chunk=await response.json();if(generation!==live.generation)return;if(chunk.revision!==(meta.read_only?meta.build:meta.revision))throw Error('Scene changed. Reload the page.');
+  live.chunks.set(start,chunk);el('npc-live-status').textContent='Live simulation · Seed '+chunk.seed+' · Same simulator as the offline proxy';invalidate();
+ }catch(error){if(generation===live.generation){pauseLive();el('npc-live-status').textContent='Paused. Could not load the scene state. '+error.message}}
+ finally{if(generation===live.generation)live.pending.delete(start)}
+}
+function liveFrame(now){
+ const end=Math.max(0,...[...live.chunks.keys()].map(k=>k+2));
+ let desired=Math.min(end,live.base+(now-live.wall)/1000),key=Math.floor(desired/2)*2,chunk=live.chunks.get(key);
+ if(!chunk){fetchLive(key);live.base=live.time;live.wall=now;return}
+ const index=Math.min(48,Math.floor((desired-key)*24));motionObjects=chunk.frames[index];live.time=key+index/24;
+ el('npc-live-clock').textContent='World time '+live.time.toFixed(2)+' s';
+ window.__npcLiveState={time:live.time,playing:live.playing,states:Object.fromEntries(Object.entries(chunk.states).map(([id,rows])=>[id,rows[index]]))};
+ if(desired-key>.5)fetchLive(key+2);
+ for(const old of live.chunks.keys())if(old<key-2)live.chunks.delete(old);
+}
+function motionButton(){el('play-motion').textContent=motionPlaying?'Pause motion':'Play checked motion';el('play-motion').setAttribute('aria-pressed',String(motionPlaying))}
+function resetMotion(){pauseLive();motionPlaying=false;motionElapsed=0;motionObjects={};el('motion-position').value=0;motionButton()}
+if(motion?.frames?.length){el('motion-controls').hidden=false;el('motion-label').textContent=motion.case_id;
+ el('motion-position').max=motion.frames.length-1;
+ el('motion-position').addEventListener('input',()=>{resetControls();pauseLive();motionPlaying=false;const i=Number(el('motion-position').value);motionElapsed=i/(motion.frames.length-1)*motion.duration*1000;motionObjects=motion.frames[i];motionButton();invalidate()});
+ el('play-motion').addEventListener('click',()=>{resetControls();pauseLive();if(motionPlaying){motionElapsed=performance.now()-motionStart;motionPlaying=false}
+  else{if(motionElapsed>=motion.duration*1000)motionElapsed=0;motionStart=performance.now()-motionElapsed;motionPlaying=true}motionButton();invalidate()});
+ el('reset-motion').addEventListener('click',()=>{resetControls();resetMotion();invalidate()});
+}
+const viewButtons=[...document.querySelectorAll('[data-view]')];
+function label(name){el('view-label').textContent=name;el('camera-tag').textContent=name}
+function free(){if(el('view-label').textContent==='Original view'){const direction=target.clone().sub(eye);target.copy(eye).add(direction.multiplyScalar(15))}viewButtons.forEach(b=>b.setAttribute('aria-pressed','false'));label('Free view')}
+function render(){pending=false;if(live.playing)liveFrame(performance.now());if(motionPlaying){motionElapsed=Math.min(performance.now()-motionStart,motion.duration*1000);const u=motionElapsed/(motion.duration*1000),i=Math.min(motion.frames.length-1,Math.floor(u*(motion.frames.length-1)));motionObjects=motion.frames[i];el('motion-position').value=i;if(u>=1){motionPlaying=false;motionButton()}}
+ const objects={...motionObjects,...controlObjects};for(const e of figure)objects[e.id]={position:e.position,quaternion:e.quaternion,rgba:e.rgba,exists:el('show-subject').checked};proxy.seek({camera:{eye:eye.toArray(),target:target.toArray(),up:[0,0,1],horizontal_fov:fov},joints:{},objects},figure);if(motionPlaying||live.playing)invalidate()}
+function invalidate(){if(!pending){pending=true;requestAnimationFrame(render)}}
+function preset(name){
+ document.querySelectorAll('[data-route]').forEach(b=>b.setAttribute('aria-pressed','false'));
+ if(name==='gt'){resetControls();resetLive();resetMotion();eye.set(0,0,0);target.fromArray(layout.camera.target);fov=layout.camera.horizontal_fov}
+ else if(name==='overview'){const bounds=new THREE.Box3();scene.world.traverse(m=>{if(m.isMesh&&scene.world.userData.meta[m.name]?.scope==='observed')bounds.expandByObject(m)});if(bounds.isEmpty())bounds.setFromObject(scene.world);const center=bounds.getCenter(new THREE.Vector3()),extent=bounds.getSize(new THREE.Vector3());const radius=Math.max(2,extent.length()*.6);target.copy(center);eye.copy(center).add(new THREE.Vector3(-radius,-radius,radius));fov=65}
+ else if(name==='behind'){eye.set(0,-14,0);target.set(0,20,0);fov=layout.camera.horizontal_fov}
+ else if(name==='left'){eye.set(-10,1,-.6);target.set(0,0,-.6);fov=layout.camera.horizontal_fov}
+ else if(name==='right'){eye.set(10,1,-.6);target.set(0,0,-.6);fov=layout.camera.horizontal_fov}
+ viewButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===name)));
+ label(viewButtons.find(b=>b.dataset.view===name)?.textContent||'Free view');invalidate();
+}
+viewButtons.forEach(button=>button.addEventListener('click',()=>preset(button.dataset.view)));
+for(const route of data.exploration?.routes||[]){
+ const positions=route.camera_eyes||[];if(!positions.length)continue;
+ const group=el('exploration-views'),button=document.createElement('button');group.style.display='flex';
+ button.textContent=route.label||route.id;button.dataset.route=route.id;button.setAttribute('aria-pressed','false');
+ button.addEventListener('click',()=>{document.querySelectorAll('[data-view],[data-route]').forEach(b=>b.setAttribute('aria-pressed','false'));
+  button.setAttribute('aria-pressed','true');eye.fromArray(positions[positions.length-1]);target.fromArray(route.look_at);
+  fov=layout.camera.horizontal_fov;label(route.label||route.id);invalidate();});group.append(button);
+}
+function appearance(){
+ const background=el('show-background').checked,wire=el('wireframe').checked;
+ scene.world.traverse(mesh=>{if(!mesh.isMesh)return;if(scene.world.userData.meta[mesh.name]?.scope==='background')mesh.visible=background;for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])m.wireframe=wire});invalidate();
+}
+el('show-background').addEventListener('change',appearance);el('wireframe').addEventListener('change',appearance);el('show-subject').addEventListener('change',invalidate);
+function select(x,y){
+ if(selected){selected.material=oldMaterial;selected=null;oldMaterial=null}
+ const r=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();
+ ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1),scene.camera);
+ const hit=ray.intersectObjects(scene.world.children,true).find(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent}return true});
+ if(hit){selected=hit.object;oldMaterial=selected.material;if(!Array.isArray(oldMaterial)&&oldMaterial.emissive){selected.material=oldMaterial.clone();selected.material.emissive.setRGB(.2,.13,.025)}const info=scene.world.userData.meta[selected.name]||{};const n=(selected.geometry.index?selected.geometry.index.count:selected.geometry.attributes.position.count)/3;el('selected-name').textContent=selected.name;el('selected-meta').textContent=`Scope · ${info.scope||'observed'} · Collisions ${info.collision===false?'Off':'On'} · ${n.toLocaleString()} triangles`}
+ else{el('selected-name').textContent='No object selected';el('selected-meta').textContent='Click a visible object to inspect it.'}invalidate();
+}
+canvas.addEventListener('contextmenu',event=>event.preventDefault());
+canvas.addEventListener('pointerdown',event=>{canvas.setPointerCapture(event.pointerId);drag={x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,pan:event.button===2||event.shiftKey,moved:false}});
+canvas.addEventListener('pointermove',event=>{if(!drag)return;const dx=event.clientX-drag.x,dy=event.clientY-drag.y;drag.x=event.clientX;drag.y=event.clientY;if(Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>4)drag.moved=true;if(!drag.moved)return;free();const offset=eye.clone().sub(target),distance=offset.length();
+ if(drag.pan){const forward=target.clone().sub(eye).normalize(),right=forward.clone().cross(new THREE.Vector3(0,0,1)).normalize(),up=right.clone().cross(forward).normalize();const shift=right.multiplyScalar(-dx*distance*.0018).add(up.multiplyScalar(dy*distance*.0018));eye.add(shift);target.add(shift)}
+ else{let theta=Math.atan2(offset.y,offset.x)-dx*.006,phi=Math.acos(THREE.MathUtils.clamp(offset.z/distance,-1,1))-dy*.006;phi=THREE.MathUtils.clamp(phi,.04,Math.PI-.04);eye.copy(target).add(new THREE.Vector3(distance*Math.sin(phi)*Math.cos(theta),distance*Math.sin(phi)*Math.sin(theta),distance*Math.cos(phi)))}invalidate();
+});
+canvas.addEventListener('pointerup',event=>{if(drag&&!drag.moved)select(event.clientX,event.clientY);drag=null});canvas.addEventListener('pointercancel',()=>drag=null);
+canvas.addEventListener('wheel',event=>{event.preventDefault();free();const offset=eye.clone().sub(target),distance=offset.length(),next=THREE.MathUtils.clamp(distance*Math.exp(event.deltaY*.001),.3,300);eye.copy(target).add(offset.multiplyScalar(next/distance));invalidate()},{passive:false});
+new ResizeObserver(()=>{invalidate()}).observe(host);
+render();
+// Build feedback requires canonical pixels; a published package is a read-only asset view.
+if(data.evidence_frames?.threejs){
+const expected=new Image();expected.src=data.evidence_frames.threejs.data_url;await expected.decode();
+const parityCanvas=document.createElement('canvas');parityCanvas.width=canvas.width;parityCanvas.height=canvas.height;
+const ctx=parityCanvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(expected,0,0);
+const expectedPixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(canvas,0,0);
+const actualPixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+for(let i=0;i<actualPixels.length;i++){if(i%4!==3&&actualPixels[i]!==expectedPixels[i])throw new Error('Interactive view differs from the reference. Export the preview again.');}
+}else if(!meta.read_only){throw new Error('Missing reference frame for this revision');}
+el('loading').hidden=true;window.viewerReady=true;
+if(data.npcs?.actors?.some(a=>a.dynamic)){
+ el('npc-live-controls').hidden=false;
+ el('npc-live-area').onclick=()=>{
+  const bounds=new THREE.Box3();
+  for(const actor of data.npcs.actors.filter(a=>a.dynamic))for(const p of actor.path){
+   const r=actor.radius_m;bounds.expandByPoint(new THREE.Vector3(p[0]-r,p[1]-r,p[2]));
+   bounds.expandByPoint(new THREE.Vector3(p[0]+r,p[1]+r,p[2]+actor.height_m));
+  }
+  target.copy(bounds.getCenter(new THREE.Vector3()));const radius=Math.max(4,bounds.getSize(new THREE.Vector3()).length()*1.2);
+  eye.copy(target).add(new THREE.Vector3(-radius*.25,-radius,radius*.3));fov=65;
+  document.querySelectorAll('[data-view],[data-route]').forEach(b=>b.setAttribute('aria-pressed','false'));label('NPC activity');invalidate();
+ };
+ if(location.protocol==='http:'||location.protocol==='https:'){
+  resetLive();live.playing=true;live.wall=performance.now();liveButton();fetchLive(0);invalidate();
+  el('npc-live-play').onclick=()=>{resetControls();if(live.playing)pauseLive();else{motionPlaying=false;motionButton();live.playing=true;live.base=live.time;live.wall=performance.now();liveButton();fetchLive(Math.floor(live.time/2)*2);invalidate()}};
+  el('npc-live-reset').onclick=()=>{resetLive();resetMotion();invalidate()};
+ }else{el('npc-live-play').disabled=true;el('npc-live-status').textContent='Live NPCs require the local harness server. Checked motion is available offline.'}
+}
+el('approve-model').disabled=!ready;el('rework-model').disabled=!ready;
+el('feedback-status').textContent=meta.read_only?'Read-only scene preview.':'The view matches the reference render. Import the downloaded file to record your feedback.';window.__viewerState={metadata:meta,meshes:meshCount,triangles};
+}catch(error){
+ el('loading').hidden=true;el('error').hidden=false;el('error').textContent='Could not verify the interactive view. '+error.message;
+ // An explicit alternative keeps user feedback tied to the actual recorded frame.
+ const fallback=document.createElement('button');fallback.id='use-canonical-frame';fallback.textContent='Review the reference frame instead';
+ el('user-review').append(fallback);
+ fallback.onclick=async()=>{
+  const frame=new Image();frame.src=data.evidence_frames.threejs.data_url;await frame.decode();
+  frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain';el('proxy-canvas').append(frame);
+  document.querySelectorAll('.toolbar button,.toolbar input').forEach(control=>control.disabled=true);
+  el('view-label').textContent='Original camera · Reference frame';el('camera-tag').textContent='Original camera · Reference frame';
+  window.viewerReady=true;window.previewFeedbackBasis='canonical_frame';
+  el('approve-model').disabled=!ready;el('rework-model').disabled=!ready;fallback.disabled=true;
+  el('feedback-status').textContent='You are reviewing the reference frame. The interactive view failed verification. The feedback file will record which frame you saw.';
+ };
+ console.error(error);
+}
+</script>
+</body>
+</html>

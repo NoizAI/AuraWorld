@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="report-scroll" content="document"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test results by epoch</title><link rel="stylesheet" href="training.css"></head>
+<body>
+<header>
+  <div class="heading"><h1>Test results by epoch</h1><span id="updated">Loading progress…</span></div>
+  <nav id="evaluation-views" aria-label="Select a test set"></nav><p id="evaluation-scope" class="muted">Compare scores and gains only for the same test set and scoring rules.</p>
+  <p id="experiment" class="muted"></p><p id="scope"></p><p id="training-state"></p>
+  <nav id="epoch-progress" class="epoch-progress" aria-label="Progress by epoch"></nav>
+  <p class="muted">Compare the same inputs across epochs. Expand a case to see its subject references. Updates every 15 seconds preserve playback.</p>
+  <p id="demo" hidden>CPU dry run with simulated results.</p><p id="error" role="status"></p>
+  <nav class="page-links"><a href="#compare">Synced comparison</a><a href="#results">Epoch results</a><a href="#trends">Loss and scores</a><a id="data-link">Progress data</a></nav>
+</header>
+<main>
+  <section id="trends">
+    <h2>Loss and scores</h2>
+    <div class="charts"><div><h3>Training loss</h3><p id="loss-state" class="muted">Awaiting training data</p><p id="epoch-loss-state" class="muted"></p><svg id="loss-chart" viewBox="0 0 760 230" role="img" aria-label="Loss by training step"></svg></div><div><h3 id="score-title">Test set score</h3><p id="score-state" class="muted">Awaiting independent evaluation</p><svg id="score-chart" viewBox="0 0 520 230" role="img" aria-label="Score by epoch"></svg></div></div>
+    <p id="score-rule" class="muted"></p>
+    <details id="epoch-summary"><summary>Mean loss, inference progress and scores by epoch</summary><div class="table-wrap"><table><thead><tr><th>Epoch</th><th>Mean loss</th><th>Inference</th><th>Scored</th><th id="score-column">Score / 100</th><th id="secondary-score">P10</th><th>Status</th></tr></thead><tbody id="epochs"></tbody></table></div></details>
+  </section>
+  <section id="compare" aria-label="Compare one case across epochs">
+    <div class="toolbar"><h2>Synced comparison</h2><label>Case <select id="compare-case"></select></label><label>Version A <select id="compare-a"></select></label><label>Version B <select id="compare-b"></select></label></div>
+    <p id="compare-description" class="muted"></p><p class="muted">Play together buffers the group. Pause or drag the slider to adjust all videos at once. Replay uses cached videos.</p><div id="compare-controls"></div><div id="comparison" class="comparison"></div>
+    <div id="compare-condition"></div>
+  </section>
+  <section id="results">
+    <div class="toolbar filters">
+      <h2>Epoch results</h2>
+      <label>Epoch <select id="epoch"><option value="all">All epochs</option></select></label>
+      <label>Difficulty <select id="difficulty"><option value="all">All levels</option><option value="basic">Basic</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
+      <label>Result <select id="verdict"><option value="all">All results</option></select></label>
+      <label>Search <input id="search" type="search" placeholder="Case ID or description"></label>
+      <span id="case-count" class="muted"></span>
+    </div>
+    <p class="muted">Each case shows the input proxy followed by results for each epoch. Use the controls to play all visible videos together.</p>
+    <div id="cases"></div><p id="empty" hidden>No cases match these filters.</p>
+  </section>
+
+</main><script src="training.js"></script>
+</body></html>

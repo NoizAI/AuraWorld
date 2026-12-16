@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "auraworld"
+version = "0.1.0"
+license = "MIT"
+license-files = ["LICENSE"]
+description = "Automated harness: image -> executable world -> proxy -> reviewed video pairs -> trained renderer"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "pillow", "av", "toml"]
+
+[project.optional-dependencies]
+render = ["pybullet"]
+threejs = ["playwright"]
+train = ["torch", "accelerate", "safetensors"]
+
+[project.scripts]
+aura = "aura.cli:main"
+aw = "aura.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["aura", "aura.*"]
+
+[tool.setuptools.data-files]
+"share/auraworld" = ["configs/round.json", "configs/providers.json", "configs/inference.json", "configs/paths.json"]
+
+[tool.setuptools.package-data]
+# Inference Studio runs locally, including the bundled Three.js module.
+aura = ["assets/prompts/*/*.md", "assets/prompts/*/*.json",
+                "assets/configs/*.json", "assets/*.patch", "assets/*.md",
+                "assets/licenses/*.txt",
+                "inference/web/*.html", "inference/web/*.css", "inference/web/*.js",
+                "proxy/page/index.html", "proxy/page/shell.js", "proxy/page/vendor/*.js",
+                "proxy/page/vendor/LICENSE.threejs",
+                "workflows/world/preview.html", "workflows/world/assets/*.js",
+                "reporting/pilot_trace.html", "reporting/site_assets/*.html", "reporting/site_assets/*.css", "reporting/site_assets/*.js",
+                "reporting/training_assets/*.html", "reporting/training_assets/*.css",
+                "reporting/training_assets/*.js"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["**/*.local.json", "**/auth.json", "**/credentials.json", "**/secrets.json"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E9", "F", "T10"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

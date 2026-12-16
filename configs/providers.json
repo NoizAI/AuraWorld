@@ -1,0 +1,59 @@
+{
+  "_comment": "Set the Codex and image models. Change video paths only for weights stored elsewhere. Keep API keys in the environment.",
+  "codex": {
+    "transport": "codex",
+    "binary": "codex",
+    "model": "",
+    "credentials": {
+      "CODEX_API_KEY": {
+        "key_env": "CODEX_API_KEY"
+      }
+    },
+    "sandbox": {
+      "kind": "bubblewrap",
+      "binary": "/usr/bin/bwrap",
+      "read_roots": []
+    }
+  },
+  "agents": {
+    "builder": {
+      "effort": "xhigh",
+      "sandbox": {
+        "write_workspace": true
+      },
+      "timeout_seconds": 7200,
+      "session_resume": true
+    },
+    "reviewer": {
+      "timeout_seconds": 1800
+    },
+    "proposer": {
+      "timeout_seconds": 1800
+    },
+    "proxy_builder": {
+      "effort": "xhigh",
+      "timeout_seconds": 7200,
+      "session_resume": true
+    },
+    "world_reviewer": {
+      "timeout_seconds": 1800
+    }
+  },
+  "image": {
+    "kind": "image_api",
+    "base_url": "",
+    "model": "",
+    "key_env": "IMAGE_API_KEY",
+    "quality": "high",
+    "size": "1536x1024",
+    "timeout_seconds": 600
+  },
+  "video": {
+    "kind": "h3",
+    "model_dir": "models/h3",
+    "processor": "models/processor",
+    "steps": 30,
+    "timeout_seconds": 7200,
+    "attention": "sdpa"
+  }
+}

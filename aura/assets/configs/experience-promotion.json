@@ -1,0 +1,30 @@
+{
+ "_comment": "Propose changes from recurring successful repairs. A proposal requires explicit adoption.",
+ "schema": "worldharness-experience-promotion-v1",
+ "min_cases": 3,
+ "modes": [
+  "production"
+ ],
+ "key": [
+  "scene",
+  "kind",
+  "stage",
+  "check",
+  "strategy"
+ ],
+ "regression": {
+  "check_still_failing": true,
+  "introduced_failures": true,
+  "outcome_rework": false,
+  "max_regressions": 0
+ },
+ "generic": {
+  "min_scenes": 2,
+  "templates": {
+   "VIDEO": "generation/video-closing",
+   "IMAGE": "generation/image-reference"
+  }
+ },
+ "scene_field": "structure_block",
+ "text_limit": 400
+}

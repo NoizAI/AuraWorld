@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "templates": {
+    "image-reference-subject-source": "Image {index} defines the identity of {subject}: preserve its distinctive appearance, taking its pose, scale, position and support from image 1. Include this subject only where image 1 shows it; this identity image does not define the environment or camera.",
+    "image-reference-subject": "Any {subject} in image 1 is drawn as simple blocks and cylinders that give only its position, pose, size and support; render it as a real {subject} with its own anatomy, surface and texture, not a model or carving of those shapes.",
+    "image-repair": "Correction: {feedback}"
+  }
+}

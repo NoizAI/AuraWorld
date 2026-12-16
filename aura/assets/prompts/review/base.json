@@ -1,0 +1,186 @@
+{
+ "schema": "worldharness-review-base-v2",
+ "version": "v5",
+ "note": "Scene-independent rules for the IMAGE and VIDEO reviews (and the INPUT review of the subject-revision pipeline). Checks name no scene object: they refer to the scene table, which `review.assign` builds from the scene package's semantics. Error types carry the stages they apply to and, under `needs`, the case property without which they are not offered (`joints`: the world has movable parts; `subjects`: the case introduces people or objects). The PROXY stage is decided in code (review/gate.py, prompts/review/input.json). Only REWORK types are offered to a reviewer; the nonblocking ones are the tolerance, kept here for calibration.",
+ "video_checks": {
+  "camera_route": "The camera path happens in the proxy's order through the final view; no segment, turn or reveal is skipped, reversed or reset to the photograph's view.",
+  "layout": "Every structure is where the proxy puts it: nothing added, missing or moved, no boundary extended, and declared empty regions stay empty.",
+  "fixed_structure": "Visible counted instances match the proxy in each view; the whole-world total does not require offscreen instances to be shown. Structures keep their divisions and open/closed state; masses keep their extent.",
+  "continuity": "Structures, counts and states stay the same through occlusion, reveals and revisits, and neighbouring frames continue each other with no cut, dissolve or jump.",
+  "environment_rendering": "The whole visible environment, including areas revealed after turns, is photographic and consistent with the GT; the proxy's flat colours and placeholder shapes never show through. An intentionally stylised GT sets the style instead."
+ },
+ "image_checks": {
+  "layout": "The entire candidate preserves the target render's visible object set, occupied and empty regions, occlusion, relative size and support. No modelled offscreen object is introduced as extra context. Modest angle, framing and canvas-aspect differences are allowed only while these constraints and the required target remain intact; exact pixel alignment is not required.",
+  "fixed_structure": "Readable instances keep the target frame's visible counts, not merely the whole-scene total. Structures retain their identity, divisions, proportions and state; masses retain their bounded extent. Clipped or occluded content is not exposed elsewhere. Texture and soft contour detail may be refined, but invented, missing or expanded structure is an error throughout the candidate.",
+  "identity": "This is the same GT scene, with its distinctive structures, materials, colours, lighting and atmosphere. Every introduced subject matches its labelled identity reference; a merely similar scene is insufficient.",
+  "environment_rendering": "Every surface is photographic and consistent with the GT; the render's flat colours and simple shapes never show through."
+ },
+ "subject_checks": {
+  "VIDEO": {
+   "subjects": "Introduced people and objects keep the proxy's count, scale, path, overall pose and orientation, action phases and support, with natural appearance and movement. Refine coarse poses into natural articulation; exact joint angles need not match. Clearly rigid articulated motion, sliding, floating or merging fails."
+  },
+  "IMAGE": {
+   "subjects": "Introduced people and objects look real, with natural anatomy, size and support. Overall pose and orientation are broadly consistent with the target; exact joint angles or facial gaze need not match."
+  }
+ },
+ "kind_checks": {
+  "boundary": {
+   "boundary_view": "The declared boundary opening moves through its encoded states; the content beyond it matches the approved reference, keeps perspective, lighting and edges consistent with the opening, and stays one outside world across frames. Interior fixed structure on both sides of the opening is unchanged; outside content does not leak in while the opening is closed."
+  },
+  "dynamics": {
+   "physical_plausibility": "Rigid motion accelerates under gravity, loses energy on impact, never penetrates contacts, rests only when supported, and struck objects react in the direction of the impulse. Non-rigid motion (wind on foliage, grass or hanging soft material) has one consistent wind direction per frame and plausible amplitude; fixed ends and anchors do not move."
+  },
+  "human": {
+   "human_identity": "The person matches the reference photograph in face, clothing and build throughout, with height consistent with the scene scale.",
+   "human_motion": "Overall pose, orientation and movement follow the proxy and action, with natural steps, turns, starts and stops at the scene scale. The person stays supported on walkable ground, without obvious foot sliding, floating or passing through geometry."
+  }
+ },
+ "tolerance": "Small smooth differences in timing, speed, angle or surface detail are allowed when every required view, event and state is still there. They do not permit a different route, sustained wrong action phase, reversed body heading, substituted manipulated instance or surviving placeholder subject. A change of apparent width or visible face with viewpoint is perspective, not a structural change. Detail too small to resolve at the sampled size is not a defect.",
+ "time_alignment": {
+  "note": "Tighten timing tolerances in later rounds. Apply one stricter level when augmentation targets timing errors.",
+  "levels": [
+   "lenient",
+   "standard",
+   "strict"
+  ],
+  "rounds": {
+   "1": "lenient",
+   "2": "standard"
+  },
+  "default": "strict",
+  "text": {
+   "lenient": "Time alignment (round 1, tolerant): judge REWORK only for a clearly missed, reversed or skipped required route segment or event, or a reset to the photograph's composition. A smooth difference in pace or phase across the route, with every required view and event still present in order, is not a defect and needs no threshold.",
+   "standard": "Time alignment (round 2, tightened): every required route segment and event must still occur in the proxy's order, and each must occupy roughly its proxy share of the shot. A small local difference is allowed; drift that repeats across segments, or that accumulates until a segment is compressed away or an event lands in the wrong place, is REWORK.",
+   "strict": "Time alignment (round 3 and later, strict): compare each required segment and event against the proxy's own timing and report any segment whose timing differs without an explanation visible in the frames. Missing, reversed or compressed coverage is REWORK as always; sustained unexplained drift is now REWORK too, and a case designed against the temporal checks is held to this level from the start."
+  }
+ },
+ "error_types": {
+  "count_change": {
+   "stages": [
+    "VIDEO",
+    "IMAGE"
+   ],
+   "decision": "REWORK",
+   "text": "A counted structure, part, level or repeated element has a different number than the proxy, or its number changes during the shot."
+  },
+  "division_change": {
+   "stages": [
+    "VIDEO",
+    "IMAGE"
+   ],
+   "decision": "REWORK",
+   "text": "A fixed surface is divided differently: panels merged or split, rows or levels added or lost, an open region filled or a solid one opened."
+  },
+  "beyond_boundary": {
+   "stages": [
+    "VIDEO",
+    "IMAGE"
+   ],
+   "decision": "REWORK",
+   "text": "Structure extended or invented past a declared end, edge or boundary, or standing in a declared empty region."
+  },
+  "proxy_material_leak": {
+   "stages": [
+    "VIDEO",
+    "IMAGE"
+   ],
+   "decision": "REWORK",
+   "text": "The proxy's flat colours, placeholder shapes or markers appear in the generated result instead of real surfaces."
+  },
+  "appearance_identity_change": {
+   "stages": [
+    "VIDEO"
+   ],
+   "decision": "REWORK",
+   "text": "A structure keeps its place and count but changes identity during the shot: a different material, a different view through an opening, a replaced skyline."
+  },
+  "route_coverage": {
+   "stages": [
+    "VIDEO"
+   ],
+   "decision": "REWORK",
+   "text": "A required camera segment, reveal or final view is skipped, compressed away or replaced by a reset to the photograph's viewpoint."
+  },
+  "temporal_discontinuity": {
+   "stages": [
+    "VIDEO"
+   ],
+   "decision": "REWORK",
+   "text": "A cut, dissolve, ghost or doubled frame, or a jump in time or back to the photograph's composition, between neighbouring frames."
+  },
+  "revisit_layout": {
+   "stages": [
+    "VIDEO"
+   ],
+   "decision": "REWORK",
+   "text": "Looking away and back, the layout, counts or states differ from the first view."
+  },
+  "open_state": {
+   "stages": [
+    "VIDEO",
+    "IMAGE"
+   ],
+   "needs": "joints",
+   "decision": "REWORK",
+   "text": "An opening, cover or movable part is in the wrong open/closed or on/off state for the moment."
+  },
+  "state_reset": {
+   "stages": [
+    "VIDEO"
+   ],
+   "needs": "joints",
+   "decision": "REWORK",
+   "text": "A state set during the shot returns to the photograph's state or to an earlier one the proxy does not show."
+  },
+  "subject_plausibility": {
+   "stages": [
+    "VIDEO",
+    "IMAGE"
+   ],
+   "needs": "subjects",
+   "decision": "REWORK",
+   "text": "An introduced person or object slides, floats, lacks support, has implausible anatomy or parts, or has the wrong scale for the scene."
+  },
+  "perspective_width": {
+   "stages": [
+    "VIDEO",
+    "IMAGE"
+   ],
+   "decision": "nonblocking",
+   "text": "A fixed structure's apparent width, depth or visible face changes with viewpoint, distance or occlusion while its 3D form stays the same."
+  },
+  "tiny_ambiguity": {
+   "stages": [
+    "VIDEO",
+    "IMAGE"
+   ],
+   "decision": "nonblocking",
+   "text": "Faint seams, surface grain or tiny hardware that cannot be resolved at the sampled resolution, with no countable or state difference."
+  }
+ },
+ "superseded_clarifications": [
+  "backdrop",
+  "view-dependent-visibility"
+ ],
+ "budget": {
+  "context_bytes": 32000,
+  "image_rgba_bytes": 26000000,
+  "images": 24,
+  "note": "Hard limits of one review call, checked before it is charged, on the text actually sent (system prompt + review text + response schema + tool definition): context_bytes of UTF-8 text, `images` attachments and image_rgba_bytes = sum of width*height*4 of every attached image after transport normalization. Over a limit the review is not sent (technical failure, no quality label). A scene may not raise these."
+ },
+ "supplemental_evidence": "evidence_frames lists only the prescribed frames you inspected. Frames you looked at beyond them go in supplemental_frames as supplemental coverage; they never replace prescribed evidence.",
+ "renderer_strategy": {
+  "primary": "round_renderer_from_round_config",
+  "fallback": "verified_unadapted_minimax_h3",
+  "fallback_max_repairs": 3,
+  "trigger": "independent_REWORK_at_recorded_case_round_or_send_cap",
+  "preserve": "GT, proxy, controls, independent checks, prior calls and unique-case identity",
+  "scope": "Previously authorized cases only; no silent substitution or recursive budget resets."
+ },
+ "event_checks": {
+  "VIDEO": {
+   "event_order": "Every required event (a moving part, a subject's action) happens in the proxy's order, and its resulting state holds through occlusion and the final view."
+  }
+ },
+ "image_repair_instruction": true
+}

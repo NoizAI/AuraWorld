@@ -1,0 +1,61 @@
+{
+ "schema": "worldharness-review-input-v3",
+ "note": "Production proxy checks use renderer measurements. The INPUT stage also supports separate subject revision reviews.",
+ "decided_in_code": true,
+ "reads": "cases/<case>/proxy-check.json",
+ "writer": "aura/proxy/render.py",
+ "decision": "PASS requires a consistent report with no issues. Reported issues or contradictory status require REWORK. A missing or unreadable report is a technical failure.",
+ "checks": {
+  "route_clearance": "No proxy frame has the camera inside geometry; the rendered depth has no hole enclosed by geometry, and no lower frame edge aimed downhill sees none of the ground.",
+  "moving_parts": "Every joint the case animates is declared by the world, every encoded state stays inside the joint's limits, every declared event names a real joint and is actually reached by the track, every object/entity/articulation track names an entity or group that exists, and an animated joint really moves the parts bound to it.",
+  "subjects": "Every subject stays inside its declared height range (absolute, against the measured subject, and relative to what stands beside it), is supported by the floor, stays on the floor in every frame of its track and does not pass through geometry; the additions belong to the case's own subject, and the subject the case names is the kind the layout measured.",
+  "inventory": "The proxy's visible instance counts agree with the scene's layout: every layout entry binds the number of instances it declares, and every declared instance is visible in at least one rendered frame.",
+  "readable_frames": "No rendered frame is empty or nearly uniform: the frame's pixel spread and its visible fraction stay above the renderer's floor.",
+  "camera_limits": "The route stays inside the camera limits the case declares.",
+  "gt_start": "A case that starts at the GT camera starts exactly there: eye position, view direction and field of view, against the world's recorded GT camera.",
+  "proxy_check": "The report itself. It is listed as a check so that an issue the contract below does not attribute, or a report that contradicts itself, fails the stage instead of passing quietly."
+ },
+ "issue_checks": {
+  "Camera intersects geometry": "route_clearance",
+  "The world has a hole enclosed by geometry": "route_clearance",
+  "The world ends in view": "route_clearance",
+  "Empty or nearly uniform proxy view": "readable_frames",
+  "Additions carry a group ": "subjects",
+  "Subject ": "subjects",
+  "Case introduces ": "subjects",
+  "Layout says ": "inventory",
+  " never visible in any rendered": "inventory",
+  "Invalid typed motion event or subject/time binding": "moving_parts",
+  "Rendered static geometry differs from the compiled motion collision world": "moving_parts",
+  "Case animates joint ": "moving_parts",
+  "Joint ": "moving_parts",
+  "Declared event ": "moving_parts",
+  "Case declares an ": "moving_parts",
+  "Case starts at the GT camera": "gt_start",
+  "Frame 0 is not the GT camera": "gt_start",
+  "Camera ": "camera_limits"
+ },
+ "unattributed_check": "proxy_check",
+ "not_decided": [
+  {
+   "id": "floating_structure",
+   "text": "Arbitrary floating structure. A part above the floor may be a raised fixture or a modelling error, and the height and support tests cannot tell the two apart. Nothing is claimed either way, so no issue is ever raised for it."
+  },
+  {
+   "id": "subject_intersection",
+   "text": "A subject passing through fixed geometry. Only the camera has a collision probe, so a body inside a wall is not measured. Nothing is claimed."
+  },
+  {
+   "id": "joint_direction",
+   "text": "The direction or plausibility of a joint's motion. The encoded states can be checked against the joint's limits, but whether a door should swing outward is a reading of the scene, not a measurement. Nothing is claimed."
+  }
+ ],
+ "coverage": {
+  "route_clearance": "Every rendered frame's camera collision probe, its depth-derived holes and ground coverage, and the case's camera limits.",
+  "moving_parts": "The world's declared joints, the case's joint tracks and action events, and every object/entity/articulation track name.",
+  "subjects": "Every declared subject, against its height range, floor support and per-frame grounding.",
+  "inventory": "The scene's layout entries and the proxy's per-frame visible instances.",
+  "readable_frames": "Every rendered frame's pixel statistics.",
+  "gt_start": "Frame 0 against the world's recorded GT camera, for a case that starts there."
+ }
+}

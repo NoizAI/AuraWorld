@@ -1,0 +1,109 @@
+{
+  "_comment": "New rounds use these settings. Supply an image here or with --image. The scene ID defaults to the round name.",
+  "schema": "worldharness-round-v1",
+  "world": {
+    "scene_id": "",
+    "image": "",
+    "notes": "",
+    "review": true,
+    "budgets": {
+      "max_build_rounds": 4,
+      "max_review_calls": 8
+    }
+  },
+  "design": {
+    "train": 200,
+    "test": 20,
+    "seed": 42,
+    "preview": 5,
+    "batch_size": 32,
+    "ratios": {}
+  },
+  "proxy_production": {
+    "environment": "indoor",
+    "max_target_batches": 3,
+    "proxy_builder": {
+      "workers": "auto",
+      "max_calls_per_case": 2,
+      "max_drafts_per_call": 2
+    }
+  },
+  "profile": "round1",
+  "renderer": "base",
+  "input_policy": "gt_full_caption",
+  "mode": "production",
+  "budgets": {
+    "train": {
+      "max_sends": 800,
+      "max_rounds": 3,
+      "max_proposal_calls": 600,
+      "max_proxy_repair_rounds": 3
+    },
+    "test": {
+      "max_sends": 40,
+      "max_rounds": 3,
+      "max_proposal_calls": 30
+    }
+  },
+  "export_id": "final",
+  "dataset": {
+    "mixture": {
+      "new": 2,
+      "old": 1
+    },
+    "mixture_tolerance": 0.05
+  },
+  "training": {
+    "lora": {
+      "network_dim": 128,
+      "network_alpha": 128,
+      "learning_rate": 0.0001,
+      "lr_scheduler": "constant_with_warmup",
+      "lr_warmup_steps": 40,
+      "max_train_epochs": 10,
+      "save_every_n_epochs": 1,
+      "seed": 42,
+      "blocks_to_swap": 40,
+      "gradient_checkpointing": true,
+      "mixed_precision": "bf16"
+    }
+  },
+  "evaluation": {
+    "include_base": true,
+    "seed": 42
+  },
+  "automation": {
+    "preview": "auto",
+    "pilot": "auto",
+    "select": "auto",
+    "max_rounds": 2
+  },
+  "resources": {
+    "video_gpus": [],
+    "training_gpus": [],
+    "evaluation_gpus": [],
+    "diagnostic_gpus": [],
+    "production_workers": {}
+  },
+  "delivery": {
+    "max_batches": 10
+  },
+  "continuation": {
+    "augmentation": {
+      "threshold": 85,
+      "max_sources": 30,
+      "variants": 4
+    },
+    "complex_count": 80,
+    "test_policy": {
+      "weak_count": 10,
+      "complex_count": 10,
+      "camera_count": 3,
+      "weak_shortfall": "transfer_to_complex"
+    },
+    "production": {
+      "quality_attempts": 3,
+      "fallback_attempts": 3
+    }
+  }
+}

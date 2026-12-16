@@ -1,0 +1,704 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 2e3f3a1..1786035 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -11,7 +11,7 @@ dependencies = [
+     "diffusers==0.32.1",
+     "einops==0.7.0",
+     "huggingface-hub==0.34.3",
+-    "opencv-python==4.10.0.84",
++    "opencv-python-headless==4.10.0.84",
+     "pillow>=11.3.0",
+     "safetensors==0.4.5",
+     # "sageattention>=1.0.6",
+diff --git a/src/musubi_tuner/minimax_h3/media.py b/src/musubi_tuner/minimax_h3/media.py
+index f8bc326..11d0ca5 100644
+--- a/src/musubi_tuner/minimax_h3/media.py
++++ b/src/musubi_tuner/minimax_h3/media.py
+@@ -25,6 +25,7 @@ class H3MediaInfo:
+ class H3AudioSource:
+     path: Path
+     embedded: bool
++    synthetic_silence: bool = False
+ 
+ 
+ @dataclass(frozen=True)
+@@ -121,6 +122,14 @@ def _resolve_target_audio(
+     line_number: int,
+     probe: H3MediaProbe,
+ ) -> H3AudioSource:
++    audio_mode = data.get("audio_mode", "source")
++    if audio_mode not in {"source", "silence"}:
++        raise ValueError(f"H3 JSONL line {line_number}: audio_mode must be source or silence")
++    if audio_mode == "silence":
++        if data.get("audio_path") is not None:
++            raise ValueError(f"H3 JSONL line {line_number}: audio_mode=silence cannot also specify audio_path")
++        # Keep the target path as the source identity; no fake WAV is required.
++        return H3AudioSource(path=video_path, embedded=False, synthetic_silence=True)
+     if data.get("audio_path") is not None:
+         path = _resolve_existing_path(data["audio_path"], base_directory, "audio_path", line_number)
+         _probe_required_audio(path, probe, "Explicit target audio", line_number)
+diff --git a/src/musubi_tuner/minimax_h3/packing.py b/src/musubi_tuner/minimax_h3/packing.py
+index 68d525f..a4cb8ca 100644
+--- a/src/musubi_tuner/minimax_h3/packing.py
++++ b/src/musubi_tuner/minimax_h3/packing.py
+@@ -237,8 +237,8 @@ def build_h3_layout(
+     if task == "t2va" and (visual_conditions or references):
+         raise ValueError("MiniMax-H3 T2VA layout does not accept condition rows")
+     if task == "fl2va":
+-        if references or len(visual_conditions) != 2:
+-            raise ValueError("MiniMax-H3 FL2VA layout requires exactly first and last visual conditions")
++        if references or len(visual_conditions) not in (1, 2):
++            raise ValueError("MiniMax-H3 FL2VA layout requires first and optionally last visual conditions")
+         for role, condition in zip(("first", "last"), visual_conditions):
+             if condition != H3VideoGeometry(1, target_video.height, target_video.width):
+                 raise ValueError(f"MiniMax-H3 FL2VA {role} condition must be one target-sized latent frame, got {condition}")
+@@ -259,7 +259,8 @@ def build_h3_layout(
+     append("text", "text", text_length)
+     if task == "fl2va":
+         append("first", "visual_condition", visual_conditions[0].row_count)
+-        append("last", "visual_condition", visual_conditions[1].row_count)
++        if len(visual_conditions) == 2:
++            append("last", "visual_condition", visual_conditions[1].row_count)
+     elif task == "ref2va":
+         for index, reference in enumerate(references):
+             prefix = f"ref_{index:03d}"
+@@ -336,10 +337,11 @@ def build_position_grid(layout: H3PackedLayout, *, device: torch.device | str |
+         first = layout.segment("first")
+         positions[first.row_slice, 0] = cursor
+         positions[first.row_slice, 1:] = target_frame
+-        last = layout.segment("last")
+-        last_time = cursor + sum(_video_t_spans(layout.target_video.frames)) - FRAME_RESCALE
+-        positions[last.row_slice, 0] = last_time
+-        positions[last.row_slice, 1:] = target_frame
++        if len(layout.visual_conditions) == 2:
++            last = layout.segment("last")
++            last_time = cursor + sum(_video_t_spans(layout.target_video.frames)) - FRAME_RESCALE
++            positions[last.row_slice, 0] = last_time
++            positions[last.row_slice, 1:] = target_frame
+     elif layout.task == "ref2va":
+         for index, reference in enumerate(layout.references):
+             prefix = f"ref_{index:03d}"
+diff --git a/src/musubi_tuner/minimax_h3/text_encoder.py b/src/musubi_tuner/minimax_h3/text_encoder.py
+index 8547551..0f07f7b 100644
+--- a/src/musubi_tuner/minimax_h3/text_encoder.py
++++ b/src/musubi_tuner/minimax_h3/text_encoder.py
+@@ -92,6 +92,8 @@ def build_presentation(
+     videos = []
+     if task == "fl2va":
+         for index, key in enumerate(("first", "last"), start=1):
++            if key == "last" and key not in visuals:
++                continue
+             visual = _require_visual(visuals, key, f"FL2VA {key}")
+             if visual.frames.shape[0] != 1:
+                 raise ValueError(f"MiniMax-H3 FL2VA {key} visual must contain exactly one frame")
+diff --git a/src/musubi_tuner/minimax_h3_cache_latents.py b/src/musubi_tuner/minimax_h3_cache_latents.py
+index 8948594..95f53f2 100644
+--- a/src/musubi_tuner/minimax_h3_cache_latents.py
++++ b/src/musubi_tuner/minimax_h3_cache_latents.py
+@@ -183,6 +183,10 @@ class PyAVH3MediaDecoder:
+         frames = frames[slice(start_frame, end_frame)]
+         if not frames:
+             raise ValueError(f"MiniMax-H3 target crop decoded no frames: {path}")
++        if bucket_selector is None:
++            # VideoDataset applies its fixed-resolution resize after decoding
++            # when aspect-ratio bucketing is disabled.
++            return frames
+         bucket_resolution = bucket_selector.get_bucket_resolution((frames[0].shape[1], frames[0].shape[0]))
+         return [resize_image_to_bucket(frame, bucket_resolution) for frame in frames]
+ 
+@@ -196,6 +200,10 @@ class PyAVH3MediaDecoder:
+     ) -> torch.Tensor:
+         if start_sample < 0 or sample_count <= 0:
+             raise ValueError("MiniMax-H3 audio window must have a nonnegative start and positive length")
++        if source.synthetic_silence:
++            # Encode this waveform with the released Audio VAE below.
++            # A zero waveform is not assumed to have a zero latent.
++            return torch.zeros((2, sample_count), dtype=torch.float32)
+ 
+         chunks = []
+         next_start_sample = 0
+@@ -419,6 +427,7 @@ def build_latent_metadata(
+         "cache_seed": str(cache_seed),
+         "crop_start_frame": str(crop_start_frame),
+         "audio_start_seconds": str(Fraction(crop_start_frame, TARGET_FPS)),
++        "target_audio_mode": "silence" if record.target_audio.synthetic_silence else "source",
+         "target_geometry": f"{frame_count}x{height}x{width}",
+         "reference_kinds": json.dumps(reference_kinds, ensure_ascii=True, separators=(",", ":")),
+         "posterior_policy": "target=seeded;conditions=seed42-fp16;audio=mode",
+diff --git a/src/musubi_tuner/minimax_h3_generate_video.py b/src/musubi_tuner/minimax_h3_generate_video.py
+index cc6dc2e..3c79e75 100644
+--- a/src/musubi_tuner/minimax_h3_generate_video.py
++++ b/src/musubi_tuner/minimax_h3_generate_video.py
+@@ -17,6 +17,7 @@ from musubi_tuner.minimax_h3.audio_vae import encode_audio_mode, load_audio_vae
+ from musubi_tuner.minimax_h3.media import (
+     H3AudioSource,
+     H3Record,
++    H3Reference,
+     audio_latent_frames,
+     load_h3_jsonl_records,
+     video_latent_frames,
+@@ -110,11 +111,17 @@ def validate_generation_args(args: argparse.Namespace) -> None:
+         if not args.prompt:
+             raise ValueError("MiniMax-H3 FL2VA requires --prompt")
+         _require_path(args.first_frame, "first_frame")
+-        _require_path(args.last_frame, "last_frame")
++        if args.last_frame:
++            _require_path(args.last_frame, "last_frame")
+         if args.reference_jsonl:
+             raise ValueError("MiniMax-H3 FL2VA does not accept --reference_jsonl")
+     else:
+-        _require_path(args.reference_jsonl, "reference_jsonl")
++        if args.reference_image:
++            _require_path(args.reference_image, "reference_image")
++            if args.reference_jsonl or not args.prompt:
++                raise ValueError("reference_image requires prompt and excludes reference_jsonl")
++        else:
++            _require_path(args.reference_jsonl, "reference_jsonl")
+         if args.first_frame or args.last_frame:
+             raise ValueError("MiniMax-H3 Ref2VA does not accept --first_frame or --last_frame")
+         if args.reference_index < 0:
+@@ -206,12 +213,18 @@ def _load_record_and_visuals(args, decoder: PyAVH3MediaDecoder):
+         record = _dummy_record(args.prompt or "")
+         if args.task == "fl2va":
+             for role, path in (("first", args.first_frame), ("last", args.last_frame)):
++                if path is None:
++                    continue
+                 frames = _load_image_frames(path, width=args.width, height=args.height)
+                 raw_visuals[role] = frames
+                 text_visuals[role] = H3TextVisual(frames)
+         return record, raw_visuals, text_visuals
+ 
+-    records = load_h3_jsonl_records(args.reference_jsonl, "ref2va")
++    if args.reference_image:
++        reference = H3Reference(type="image", path=Path(args.reference_image).resolve())
++        records = [replace(_dummy_record(args.prompt), references=(reference,))]
++    else:
++        records = load_h3_jsonl_records(args.reference_jsonl, "ref2va")
+     if args.reference_index >= len(records):
+         raise ValueError(f"MiniMax-H3 --reference_index {args.reference_index} is outside {len(records)} JSONL records")
+     record = records[args.reference_index]
+@@ -237,7 +250,7 @@ def _load_record_and_visuals(args, decoder: PyAVH3MediaDecoder):
+     return record, raw_visuals, text_visuals
+ 
+ 
+-def _encode_text(args, record: H3Record, text_visuals, device: torch.device):
++def _encode_text(args, record: H3Record, text_visuals, device: torch.device, models):
+     presentation = build_presentation(record, args.task, text_visuals)
+     if args.text_cache:
+         media_fingerprints = {
+@@ -252,16 +265,13 @@ def _encode_text(args, record: H3Record, text_visuals, device: torch.device):
+             frame_count=args.frame_count,
+             presentation_identity=presentation_identity,
+         )
+-    logger.info("Loading MiniMax-H3 Qwen3-VL text encoder")
+-    processor = load_h3_processor(args.processor, revision=args.processor_revision)
+-    text_encoder = load_h3_text_encoder(
+-        args.text_encoder,
+-        processor_path=args.processor,
+-        revision=args.processor_revision,
+-        device=device,
+-        dtype=torch.bfloat16,
+-        disable_mmap=args.disable_numpy_memmap,
+-    )
++    logger.info("Encoding MiniMax-H3 text and reference conditioning")
++    processor = models.get("processor", (args.processor, args.processor_revision),
++        lambda: load_h3_processor(args.processor, revision=args.processor_revision))
++    text_encoder = models.get("text_encoder", (args.text_encoder, args.processor, args.processor_revision),
++        lambda: load_h3_text_encoder(args.text_encoder, processor_path=args.processor,
++            revision=args.processor_revision, device="cpu", dtype=torch.bfloat16,
++            disable_mmap=args.disable_numpy_memmap), device)
+     hidden_states, token_tags = encode_h3_presentation(processor, text_encoder, presentation)
+     del processor, text_encoder
+     gc.collect()
+@@ -290,6 +300,8 @@ def _encode_visual_conditions(args, record, raw_visuals, video_vae):
+ 
+     if args.task == "fl2va":
+         for role in ("first", "last"):
++            if role not in raw_visuals:
++                continue
+             visual_geometries.append(encode_visual(raw_visuals[role]))
+     elif args.task == "ref2va":
+         for index, reference in enumerate(record.references):
+@@ -379,6 +391,7 @@ def setup_parser() -> argparse.ArgumentParser:
+     parser.add_argument("--first_frame", default=None)
+     parser.add_argument("--last_frame", default=None)
+     parser.add_argument("--reference_jsonl", default=None)
++    parser.add_argument("--reference_image", default=None, help="Single image reference; no training target media required")
+     parser.add_argument("--reference_index", type=int, default=0)
+     parser.add_argument("--width", type=int, default=768)
+     parser.add_argument("--height", type=int, default=1344)
+@@ -408,24 +421,116 @@ def setup_parser() -> argparse.ArgumentParser:
+     return parser
+ 
+ 
+-def run_generation(args: argparse.Namespace) -> Path:
++class GenerationModels:
++    """Worker-owned weights; only the active phase occupies GPU memory.
++
++    Cache weights, never request-dependent embeddings, latents or random state.
++    A different checkpoint/LoRA key replaces the transformer instead of merging twice.
++    """
++
++    def __init__(self):
++        self.components = {}
++        self.active = None
++        self.loads = {}
++
++    def offload(self):
++        if self.active is not None:
++            model, device = self.active
++            if getattr(model, "offloader", None) is not None:
++                model.offloader.set_forward_only(True)  # drain outstanding block transfers
++            model.to("cpu")
++            self.active = None
++            clean_memory_on_device(device)
++
++    def invalidate(self, name):
++        if name in self.components:
++            if self.active is not None and self.active[0] is self.components[name][1]:
++                self.offload()
++            del self.components[name]
++
++    def get(self, name, key, loader, device=None):
++        key = tuple(key)
++        if name in self.components and self.components[name][0] != key:
++            self.invalidate(name)
++        cached = self.components.get(name)
++        if device is not None and (self.active is None or cached is None or self.active[0] is not cached[1]):
++            self.offload()
++        if cached is None:
++            logger.info("Loading session component: %s", name)
++            model = loader()
++            self.components[name] = (key, model)
++            self.loads[name] = self.loads.get(name, 0) + 1
++        else:
++            model = cached[1]
++        if device is not None and self.active is None:
++            if getattr(model, "blocks_to_swap", 0):
++                model.move_to_device_except_swap_blocks(device)
++                model.switch_block_swap_for_inference()
++            else:
++                model.to(device)
++            self.active = (model, device)
++        return model
++
++    def close(self):
++        self.offload()
++        self.components.clear()
++        gc.collect()
++
++
++def _transformer(args, device):
++    transformer = load_h3_transformer(args.dit, device="cpu", dtype=torch.bfloat16,
++        attn_mode="torch" if args.attn_mode == "sdpa" else args.attn_mode,
++        split_attn=args.split_attn, disable_mmap=args.disable_numpy_memmap)
++    if args.lora_weight:
++        _merge_lora_weights(transformer, args)
++    if args.blocks_to_swap:
++        transformer.enable_block_swap(args.blocks_to_swap, BlockSwapConfig(device=device,
++            supports_backward=False, use_pinned_memory=args.use_pinned_memory_for_block_swap))
++    transformer.eval().requires_grad_(False)
++    return transformer
++
++
++def _video_vae(args, device, models):
++    return models.get("video_vae", (args.video_vae,), lambda: load_video_vae(args.video_vae,
++        device="cpu", dtype=torch.float16, disable_mmap=args.disable_numpy_memmap), device)
++
++
++def _audio_vae(args, device, models):
++    return models.get("audio_vae", (args.audio_vae,), lambda: load_audio_vae(args.audio_vae,
++        device="cpu", dtype=torch.float32, disable_mmap=args.disable_numpy_memmap), device)
++
++
++def run_generation(args: argparse.Namespace, *, models=None, on_inputs=None) -> Path:
++    owned = models is None
++    models = models or GenerationModels()
++    try:
++        prepared = prepare_generation(args, models, on_inputs=on_inputs)
++        sample = sample_prepared(args, prepared, models)
++        return decode_joint_latents(args, sample.video, sample.audio, _device(args), models=models)
++    finally:
++        if owned:
++            models.close()
++
++
++def _device(args):
++    return torch.device(args.device or ("cuda" if torch.cuda.is_available() else "cpu"))
++
++
++def prepare_generation(args, models, *, on_inputs=None):
+     validate_generation_args(args)
+-    device = torch.device(args.device or ("cuda" if torch.cuda.is_available() else "cpu"))
++    device = _device(args)
+     decoder = PyAVH3MediaDecoder()
+     record, raw_visuals, text_visuals = _load_record_and_visuals(args, decoder)
+-    text_hidden_states, text_token_tags = _encode_text(args, record, text_visuals, device)
++    if on_inputs is not None:
++        on_inputs(record, raw_visuals, text_visuals)
++    text_hidden_states, text_token_tags = _encode_text(args, record, text_visuals, device, models)
+ 
+     visual_conditions = ()
+     visual_geometries = ()
+     reference_visual_geometries = {}
+     if args.task != "t2va":
+-        logger.info("Loading MiniMax-H3 video VAE for visual conditions")
+-        condition_video_vae = load_video_vae(
+-            args.video_vae,
+-            device=device,
+-            dtype=torch.float16,
+-            disable_mmap=args.disable_numpy_memmap,
+-        )
++        logger.info("Encoding MiniMax-H3 visual conditions")
++        condition_video_vae = _video_vae(args, device, models)
+         if condition_video_vae.vae_ratio != VIDEO_VAE_SPATIAL_RATIO:
+             raise ValueError(
+                 f"MiniMax-H3 video VAE spatial ratio must be {VIDEO_VAE_SPATIAL_RATIO}, got {condition_video_vae.vae_ratio}"
+@@ -443,13 +548,8 @@ def run_generation(args: argparse.Namespace) -> Path:
+     audio_conditions = ()
+     reference_audio_frames = {}
+     if args.task == "ref2va" and any(reference.audio is not None for reference in record.references):
+-        logger.info("Loading MiniMax-H3 audio VAE for audio conditions")
+-        condition_audio_vae = load_audio_vae(
+-            args.audio_vae,
+-            device=device,
+-            dtype=torch.float32,
+-            disable_mmap=args.disable_numpy_memmap,
+-        )
++        logger.info("Encoding MiniMax-H3 audio conditions")
++        condition_audio_vae = _audio_vae(args, device, models)
+         audio_conditions, reference_audio_frames = _encode_audio_conditions(
+             args,
+             record,
+@@ -486,6 +586,19 @@ def run_generation(args: argparse.Namespace) -> Path:
+         layout.text_length,
+         layout.row_count,
+     )
++    return {"layout": layout, "text_hidden_states": text_hidden_states.cpu(),
++            "text_token_tags": text_token_tags.cpu(),
++            "visual_conditions": tuple(c.cpu() for c in visual_conditions),
++            "audio_conditions": tuple(c.cpu() for c in audio_conditions)}
++
++
++def sample_prepared(args, prepared, models):
++    device = _device(args)
++    layout = prepared["layout"]
++    text_hidden_states = prepared["text_hidden_states"]
++    text_token_tags = prepared["text_token_tags"]
++    visual_conditions = tuple(c.to(device) for c in prepared["visual_conditions"])
++    audio_conditions = tuple(c.to(device) for c in prepared["audio_conditions"])
+     initial_video, initial_audio = initialize_target_latents(
+         video_shape=(
+             1,
+@@ -509,31 +622,9 @@ def run_generation(args: argparse.Namespace) -> Path:
+         device=device,
+     )
+ 
+-    load_on_cpu = bool(args.blocks_to_swap or args.lora_weight)
+-    logger.info("Loading MiniMax-H3 BF16 transformer")
+-    transformer = load_h3_transformer(
+-        args.dit,
+-        device="cpu" if load_on_cpu else device,
+-        dtype=torch.bfloat16,
+-        attn_mode="torch" if args.attn_mode == "sdpa" else args.attn_mode,
+-        split_attn=args.split_attn,
+-        disable_mmap=args.disable_numpy_memmap,
+-    )
+-    if args.lora_weight:
+-        _merge_lora_weights(transformer, args)
+-    if args.blocks_to_swap:
+-        swap_config = BlockSwapConfig(
+-            device=device,
+-            supports_backward=False,
+-            use_pinned_memory=args.use_pinned_memory_for_block_swap,
+-        )
+-        transformer.enable_block_swap(args.blocks_to_swap, swap_config)
+-        transformer.move_to_device_except_swap_blocks(device)
+-        transformer.prepare_block_swap_before_forward()
+-        transformer.switch_block_swap_for_inference()
+-    else:
+-        transformer.to(device)
+-    transformer.eval().requires_grad_(False)
++    transformer_key = (args.dit, tuple(args.lora_weight or ()), tuple(args.lora_multiplier or ()),
++                       args.attn_mode, args.split_attn, args.blocks_to_swap, args.use_pinned_memory_for_block_swap)
++    transformer = models.get("transformer", transformer_key, lambda: _transformer(args, device), device)
+ 
+     text_hidden_states = text_hidden_states.to(device=device, dtype=torch.bfloat16)
+     text_token_tags = text_token_tags.unsqueeze(0).to(device)
+@@ -560,32 +651,28 @@ def run_generation(args: argparse.Namespace) -> Path:
+     gc.collect()
+     clean_memory_on_device(device)
+ 
+-    video_latents = sample.video
+-    audio_latents = sample.audio
+-    del sample
++    return replace(sample, video=sample.video.cpu(), audio=sample.audio.cpu())
++
+ 
++def decode_joint_latents(args, video_latents, audio_latents, device, *, models=None):
++    if models is None:
++        owned = GenerationModels()
++        try:
++            return decode_joint_latents(args, video_latents, audio_latents, device, models=owned)
++        finally:
++            owned.close()
+     logger.info("Decoding MiniMax-H3 video")
+-    video_vae = load_video_vae(
+-        args.video_vae,
+-        device=device,
+-        dtype=torch.float16,
+-        disable_mmap=args.disable_numpy_memmap,
+-    )
++    video_vae = _video_vae(args, device, models)
+     with torch.no_grad():
+-        decoded_video = video_vae.decode(video_latents.to(device)).cpu()
++        decoded_video = video_vae.decode(video_latents.to(device=device, dtype=torch.float16)).cpu()
+     del video_vae, video_latents
+     gc.collect()
+     clean_memory_on_device(device)
+ 
+     logger.info("Decoding MiniMax-H3 audio")
+-    audio_vae = load_audio_vae(
+-        args.audio_vae,
+-        device=device,
+-        dtype=torch.float32,
+-        disable_mmap=args.disable_numpy_memmap,
+-    )
++    audio_vae = _audio_vae(args, device, models)
+     with torch.no_grad():
+-        decoded_audio = audio_vae.decode(audio_latents.to(device)).cpu()
++        decoded_audio = audio_vae.decode(audio_latents.to(device=device, dtype=torch.float32)).cpu()
+     del audio_vae, audio_latents
+     gc.collect()
+     clean_memory_on_device(device)
+diff --git a/src/musubi_tuner/minimax_h3_train_network.py b/src/musubi_tuner/minimax_h3_train_network.py
+index 3744bba..b90b4a8 100644
+--- a/src/musubi_tuner/minimax_h3_train_network.py
++++ b/src/musubi_tuner/minimax_h3_train_network.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ import argparse
+ import logging
++import math
+ import re
+ from collections.abc import Sequence
+ from contextlib import nullcontext
+@@ -220,6 +221,13 @@ class MiniMaxH3NetworkTrainer(NetworkTrainer):
+         self._control_training = False
+         self.default_guidance_scale = 1.0
+         self.default_discrete_flow_shift = 1.0
++        for name in ("h3_video_loss_weight", "h3_audio_loss_weight"):
++            value = float(getattr(args, name, 1.0))
++            if not math.isfinite(value) or value < 0:
++                raise ValueError(f"--{name} must be finite and nonnegative")
++            setattr(args, name, value)
++        if args.h3_video_loss_weight + args.h3_audio_loss_weight == 0:
++            raise ValueError("At least one MiniMax-H3 loss weight must be positive")
+         if getattr(args, "task", None) not in {"t2va", "fl2va", "ref2va"}:
+             raise ValueError("MiniMax-H3 requires --task t2va, fl2va, or ref2va")
+         if args.timestep_sampling != "uniform":
+@@ -267,7 +275,15 @@ class MiniMaxH3NetworkTrainer(NetworkTrainer):
+             "ss_minimax_h3_shift_audio": args.h3_shift_audio,
+             "ss_minimax_h3_visual_cond_clean": args.h3_visual_cond_clean,
+             "ss_minimax_h3_audio_cond_clean": args.h3_audio_cond_clean,
+-            "ss_minimax_h3_loss_policy": "video_mean_plus_audio_mean",
++            "ss_minimax_h3_loss_policy": (
++                "video_mean_only_audio_weight_zero"
++                if getattr(args, "h3_audio_loss_weight", 1.0) == 0
++                else "video_mean_plus_audio_mean"
++                if getattr(args, "h3_video_loss_weight", 1.0) == 1 and getattr(args, "h3_audio_loss_weight", 1.0) == 1
++                else "weighted_video_mean_plus_audio_mean"
++            ),
++            "ss_minimax_h3_video_loss_weight": getattr(args, "h3_video_loss_weight", 1.0),
++            "ss_minimax_h3_audio_loss_weight": getattr(args, "h3_audio_loss_weight", 1.0),
+             "ss_minimax_h3_target_modules": "attn.qkv_proj,attn.out_proj,mlp.fc1,mlp.fc2",
+             "ss_minimax_h3_latent_cache_version": "1",
+             "ss_minimax_h3_text_cache_version": "1",
+@@ -442,18 +458,22 @@ class MiniMaxH3NetworkTrainer(NetworkTrainer):
+         network_dtype: torch.dtype,
+         global_step: int,
+     ) -> tuple[torch.Tensor, dict[str, float]]:
+-        del args, timesteps, noise_scheduler, dit_dtype, global_step
+-        video_loss = torch.nn.functional.mse_loss(
+-            output.pred.to(network_dtype),
+-            output.target.to(network_dtype),
+-            reduction="mean",
++        del timesteps, noise_scheduler, dit_dtype, global_step
++        video_weight = getattr(args, "h3_video_loss_weight", 1.0)
++        audio_weight = getattr(args, "h3_audio_loss_weight", 1.0)
++        zero = output.pred.new_zeros((), dtype=network_dtype)
++        video_loss = (
++            torch.nn.functional.mse_loss(output.pred.to(network_dtype), output.target.to(network_dtype), reduction="mean")
++            if video_weight > 0 else zero
+         )
+-        audio_loss = torch.nn.functional.mse_loss(
+-            output.extra["audio_pred"].to(network_dtype),
+-            output.extra["audio_target"].to(network_dtype),
+-            reduction="mean",
++        # Skip the computation entirely: 0 * NaN would still poison the loss.
++        audio_loss = (
++            torch.nn.functional.mse_loss(
++                output.extra["audio_pred"].to(network_dtype), output.extra["audio_target"].to(network_dtype), reduction="mean"
++            )
++            if audio_weight > 0 else zero
+         )
+-        return video_loss + audio_loss, {
++        return video_weight * video_loss + audio_weight * audio_loss, {
+             "loss/video": video_loss.detach(),
+             "loss/audio": audio_loss.detach(),
+         }
+@@ -467,6 +487,8 @@ def minimax_h3_setup_parser(parser: argparse.ArgumentParser) -> argparse.Argumen
+         network_module="networks.lora_minimax_h3",
+     )
+     parser.add_argument("--task", choices=("t2va", "fl2va", "ref2va"), default=None, help="MiniMax-H3 training task")
++    parser.add_argument("--h3_video_loss_weight", type=float, default=1.0)
++    parser.add_argument("--h3_audio_loss_weight", type=float, default=1.0, help="Set 0 for video-only supervision")
+     parser.add_argument("--h3_shift_video", type=float, default=12.0, help="MiniMax-H3 target-video flow shift")
+     parser.add_argument("--h3_shift_audio", type=float, default=3.0, help="MiniMax-H3 target-audio flow shift")
+     parser.add_argument(
+diff --git a/src/musubi_tuner/training/trainer_base.py b/src/musubi_tuner/training/trainer_base.py
+index 31236a9..4dada99 100644
+--- a/src/musubi_tuner/training/trainer_base.py
++++ b/src/musubi_tuner/training/trainer_base.py
+@@ -1273,6 +1273,17 @@ class NetworkTrainer:
+         so subclasses uploading companion files can match the same behaviour.
+         """
+ 
++    def save_training_state(self, args, accelerator, step, *, epoch=None, final=False):
++        """State saving seam; project trainers may need all ranks to participate."""
++        if not accelerator.is_main_process:
++            return
++        if final:
++            train_utils.save_state_on_train_end(args, accelerator)
++        elif epoch is not None:
++            train_utils.save_and_remove_state_on_epoch_end(args, accelerator, epoch)
++        else:
++            train_utils.save_and_remove_state_stepwise(args, accelerator, step)
++
+     def on_before_sample_images(
+         self, accelerator, args, epoch, steps, vae, transformer, network, sample_parameters, dit_dtype
+     ) -> None:
+@@ -1936,11 +1947,18 @@ class NetworkTrainer:
+                 init_kwargs=init_kwargs,
+             )
+ 
+-        # TODO skip until initial step
+-        progress_bar = tqdm(range(args.max_train_steps), smoothing=0, disable=not accelerator.is_local_main_process, desc="steps")
+-
+-        epoch_to_start = 0
+-        global_step = 0
++        # Project resume restores progress in addition to optimizer/model states.
++        initial_step = getattr(self, "initial_step", 0)
++        if initial_step < 0 or initial_step >= args.max_train_steps:
++            raise ValueError("Initial training step must be below max_train_steps")
++        if initial_step % num_update_steps_per_epoch:
++            raise ValueError("This resume entry requires an epoch-boundary checkpoint")
++        progress_bar = tqdm(
++            range(args.max_train_steps), initial=initial_step, smoothing=0,
++            disable=not accelerator.is_local_main_process, desc="steps")
++
++        epoch_to_start = initial_step // num_update_steps_per_epoch
++        global_step = initial_step
+         noise_scheduler = FlowMatchDiscreteScheduler(shift=args.discrete_flow_shift, reverse=True, solver="euler")
+ 
+         loss_recorder = train_utils.LossRecorder()
+@@ -2126,13 +2144,12 @@ class NetworkTrainer:
+                                 ckpt_name = train_utils.get_step_ckpt_name(args.output_name, global_step)
+                                 save_model(ckpt_name, accelerator.unwrap_model(network), global_step, epoch)
+ 
+-                                if args.save_state:
+-                                    train_utils.save_and_remove_state_stepwise(args, accelerator, global_step)
+-
+                                 remove_step_no = train_utils.get_remove_step_no(args, global_step)
+                                 if remove_step_no is not None:
+                                     remove_ckpt_name = train_utils.get_step_ckpt_name(args.output_name, remove_step_no)
+                                     remove_model(remove_ckpt_name)
++                            if args.save_state:
++                                self.save_training_state(args, accelerator, global_step)
+                         optimizer_train_fn()
+ 
+                 current_loss = loss.detach().item()
+@@ -2175,8 +2192,8 @@ class NetworkTrainer:
+                         remove_ckpt_name = train_utils.get_epoch_ckpt_name(args.output_name, remove_epoch_no)
+                         remove_model(remove_ckpt_name)
+ 
+-                    if args.save_state:
+-                        train_utils.save_and_remove_state_on_epoch_end(args, accelerator, epoch + 1)
++                if saving and args.save_state:
++                    self.save_training_state(args, accelerator, global_step, epoch=epoch + 1)
+ 
+             _do_sample(epoch + 1, global_step)
+             optimizer_train_fn()
+@@ -2189,14 +2206,17 @@ class NetworkTrainer:
+         if is_main_process:
+             network = accelerator.unwrap_model(network)
+ 
+-        accelerator.end_training()
+         optimizer_eval_fn()
+ 
+-        if is_main_process and (args.save_state or args.save_state_on_train_end):
+-            train_utils.save_state_on_train_end(args, accelerator)
++        if args.save_state or args.save_state_on_train_end:
++            self.save_training_state(args, accelerator, global_step, final=True)
+ 
+         if is_main_process:
+             ckpt_name = train_utils.get_last_ckpt_name(args.output_name)
+             save_model(ckpt_name, network, global_step, num_train_epochs, force_sync_upload=True)
+ 
+             logger.info("model saved.")
++
++        # All ranks must finish their RNG/state writes before process-group teardown.
++        accelerator.wait_for_everyone()
++        accelerator.end_training()
+diff --git a/src/musubi_tuner/utils/sai_model_spec.py b/src/musubi_tuner/utils/sai_model_spec.py
+index 01b1555..544fa15 100644
+--- a/src/musubi_tuner/utils/sai_model_spec.py
++++ b/src/musubi_tuner/utils/sai_model_spec.py
+@@ -6,6 +6,7 @@ import os
+ from typing import List, Optional, Tuple, Union
+ import safetensors
+ import logging
++from musubi_tuner.dataset.architectures import ARCHITECTURE_MINIMAX_H3
+ 
+ from musubi_tuner.dataset.image_video_dataset import (
+     ARCHITECTURE_HUNYUAN_VIDEO,
+@@ -94,6 +95,7 @@ ARCH_Z_IMAGE = "Z-Image"
+ ARCH_HIDREAM_O1 = "HiDream-O1-Image"
+ ARCH_IDEOGRAM4 = "Ideogram-4"
+ ARCH_KREA2 = "Krea-2"
++ARCH_MINIMAX_H3 = "MiniMax-H3"
+ 
+ ADAPTER_LORA = "lora"
+ 
+@@ -111,6 +113,7 @@ IMPL_Z_IMAGE = "https://github.com/Tongyi-MAI/Z-Image"
+ IMPL_HIDREAM_O1 = "https://github.com/HiDream-ai/HiDream-O1-Image"
+ IMPL_IDEOGRAM4 = "https://huggingface.co/Comfy-Org/Ideogram-4"
+ IMPL_KREA2 = "https://github.com/krea-ai/krea-2"
++IMPL_MINIMAX_H3 = "https://github.com/kohya-ss/musubi-tuner"
+ 
+ PRED_TYPE_EPSILON = "epsilon"
+ # PRED_TYPE_V = "v"
+@@ -231,6 +234,9 @@ def build_metadata(
+     elif architecture == ARCHITECTURE_KREA2:
+         arch = ARCH_KREA2
+         impl = IMPL_KREA2
++    elif architecture == ARCHITECTURE_MINIMAX_H3:
++        arch = ARCH_MINIMAX_H3
++        impl = IMPL_MINIMAX_H3
+     else:
+         raise ValueError(f"Unknown architecture: {architecture}")
+ 
+diff --git a/tests/test_minimax_h3_training.py b/tests/test_minimax_h3_training.py
+index e2fd047..e4901c4 100644
+--- a/tests/test_minimax_h3_training.py
++++ b/tests/test_minimax_h3_training.py
+@@ -383,6 +383,8 @@ def test_h3_training_metadata_records_task_scheduler_and_target_policy():
+         "ss_minimax_h3_visual_cond_clean": 0.999,
+         "ss_minimax_h3_audio_cond_clean": 1.0,
+         "ss_minimax_h3_loss_policy": "video_mean_plus_audio_mean",
++        "ss_minimax_h3_video_loss_weight": 1.0,
++        "ss_minimax_h3_audio_loss_weight": 1.0,
+         "ss_minimax_h3_target_modules": "attn.qkv_proj,attn.out_proj,mlp.fc1,mlp.fc2",
+         "ss_minimax_h3_latent_cache_version": "1",
+         "ss_minimax_h3_text_cache_version": "1",

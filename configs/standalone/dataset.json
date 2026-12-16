@@ -1,0 +1,30 @@
+{
+ "schema": "worldharness-dataset-spec-v1",
+ "id": "sample",
+ "sources": [
+  {
+   "export": "output/runs/sample-train/exports/final/manifest.json",
+   "cohort": "new"
+  },
+  {
+   "dataset": "output/datasets/previous-round/manifest.json",
+   "cohort": "old",
+   "sample": "auto",
+   "seed": 42
+  }
+ ],
+ "mixture": {
+  "new": 2,
+  "old": 1
+ },
+ "mixture_tolerance": 0.05,
+ "frames": 192,
+ "fps": 24,
+ "size": [
+  768,
+  512
+ ],
+ "holdouts": [
+  "output/runs/sample-test/exports/final/testset.json"
+ ]
+}

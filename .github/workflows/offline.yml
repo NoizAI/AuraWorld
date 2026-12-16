@@ -1,0 +1,48 @@
+name: Package checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install build ruff
+      - run: ruff check aura scripts
+      - run: bash -n ./setup-env.sh && bash -n configs/env.sh
+      - run: python -m build --wheel
+      - name: Check the installed CLI and bundled assets
+        run: |
+          cd "$RUNNER_TEMP"
+          python -m pip install "$GITHUB_WORKSPACE"/dist/*.whl
+          aw --help
+          aura round --help
+          aw proxy-batch --help
+          aw inference --help
+          aw review calibration
+          aw world create sample --image "$GITHUB_WORKSPACE/assets/references/open-plan-living-area.png"
+          aw world status sample
+          aw report build
+          python - <<'PY'
+          from importlib.resources import files
+          from aura.core.paths import config_path
+          from aura.core.templates import load
+          from aura.workflows.video import Run
+          from aura.workflows.proxy import Batch
+          from aura.review import calibration
+          from aura.review.policy import base
+          assert callable(Run.prepare_attempt) and callable(Batch.compile_render)
+          assert load("generation/video-inputs").text
+          assert load("inference/intent").text
+          for name in ("providers", "paths", "round", "inference"):
+              assert config_path(f"{name}.json").is_file()
+          assert files("aura.workflows.world").joinpath("preview.html").is_file()
+          assert files("aura.inference").joinpath("web/studio.js").is_file()
+          assert base()["video_checks"] and calibration.load()
+          PY

@@ -1,0 +1,9 @@
+{
+ "schema": "worldharness-experiment-v1",
+ "experiment": "sample",
+ "dataset": "output/datasets/sample",
+ "lora": {"network_dim": 128, "network_alpha": 128, "learning_rate": 0.0001,
+          "lr_scheduler": "constant_with_warmup", "lr_warmup_steps": 40,
+          "max_train_epochs": 10, "save_every_n_epochs": 1, "blocks_to_swap": 40,
+          "gradient_checkpointing": true, "seed": 42, "mixed_precision": "bf16"}
+}

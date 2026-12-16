@@ -1,0 +1,8 @@
+{
+ "_comment": "VIDEO prompt budget, frozen into every new run's run.json as `prompt_budget`. The VIDEO caption shares one character limit including newlines. The byte limit applies independently to every model text input. A repair keeps the previous prompt verbatim and only appends a route note and a repair requirement, each within its own allowance. A round config may override single fields under `prompt_budget`.",
+ "schema": "worldharness-prompt-budget-v1",
+ "video_prompt_chars": 6000,
+ "model_input_bytes": 18000,
+ "route_note_chars": 600,
+ "repair_chars": 900
+}

@@ -2,15 +2,14 @@
 
 # AuraWorld: An Agent Harness for Self-Evolving Code to World
 
-Yaqi Zhao<sup>1</sup>, Zeyue Tian<sup>1,2,‡</sup>, Lin Wang<sup>2</sup>, Mingzhe Zheng<sup>1</sup>, Mengtian Li<sup>3</sup>,<br>
-Weijia Chen<sup>2</sup>, Ziyu Wan, Qifeng Chen<sup>1,†</sup>, Hongyu Liu<sup>1,2,†</sup>
+Yaqi Zhao<sup>1</sup>, Zeyue Tian<sup>1,2,‡</sup>, Lin Wang<sup>2</sup>, Mingzhe Zheng<sup>1</sup>, Mengtian Li<sup>3</sup>, Weijia Chen<sup>2</sup>, Ziyu Wan, Qifeng Chen<sup>1,†</sup>, Hongyu Liu<sup>1,2,†</sup>
 
-<sup>1</sup>The Hong Kong University of Science and Technology · <sup>2</sup>Noiz AI<br>
-<sup>3</sup>Shanghai Film Academy, Shanghai University
+<sup>1</sup>The Hong Kong University of Science and Technology · <sup>2</sup>Noiz AI · <sup>3</sup>Shanghai Film Academy, Shanghai University
 
 <sup>‡</sup>Project lead · <sup>†</sup>Corresponding authors
 
 [![arXiv:2612.26709](https://img.shields.io/badge/arXiv-2612.26709-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/pdf/2612.26709)
+[![Project Page](https://img.shields.io/badge/Project_Page-AuraWorld-6f42c1?logo=githubpages&logoColor=white)](https://auraworld-project.github.io/)
 [![GitHub](https://img.shields.io/badge/GitHub-AuraWorld-181717?logo=github&logoColor=white)](https://github.com/NoizAI/AuraWorld)
 [![Hugging Face](https://img.shields.io/badge/Hugging_Face-AuraWorld-FFD21E?logo=huggingface&logoColor=FFD21E)](https://huggingface.co/NoizAI/AuraWorld)
 
@@ -22,7 +21,15 @@ Weijia Chen<sup>2</sup>, Ziyu Wan, Qifeng Chen<sup>1,†</sup>, Hongyu Liu<sup>1
 
 ## Demo
 
-[![Watch the full AuraWorld demo in 1080p](assets/demo-preview.webp)](assets/demo.mp4)
+
+
+
+
+https://github.com/user-attachments/assets/cd659ec0-7e7f-438d-a404-ae8efae960ca
+
+
+
+
 
 ## Key Contributions
 

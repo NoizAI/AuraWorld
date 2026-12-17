@@ -10,7 +10,7 @@ Weijia Chen<sup>2</sup>, Ziyu Wan, Qifeng Chen<sup>1,†</sup>, Hongyu Liu<sup>1
 
 <sup>‡</sup>Project lead · <sup>†</sup>Corresponding authors
 
-![arXiv coming soon](https://img.shields.io/badge/arXiv-coming_soon-B31B1B?logo=arxiv&logoColor=white)
+[![arXiv:2612.26709](https://img.shields.io/badge/arXiv-2612.26709-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/pdf/2612.26709)
 [![GitHub](https://img.shields.io/badge/GitHub-AuraWorld-181717?logo=github&logoColor=white)](https://github.com/NoizAI/AuraWorld)
 [![Hugging Face](https://img.shields.io/badge/Hugging_Face-AuraWorld-FFD21E?logo=huggingface&logoColor=FFD21E)](https://huggingface.co/NoizAI/AuraWorld)
 
@@ -181,14 +181,16 @@ We thank the teams behind [MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-
 
 ## 📖 Citation
 
-If you use AuraWorld in your research, please cite our paper.
+If you use AuraWorld in your research, please cite [our paper](https://arxiv.org/abs/2612.26709).
 
 ```bibtex
-@misc{zhao2026auraworld,
-  title  = {{AuraWorld}: An Agent Harness for Self-Evolving Code to World},
-  author = {Yaqi Zhao and Zeyue Tian and Lin Wang and Mingzhe Zheng and Mengtian Li
-            and Weijia Chen and Ziyu Wan and Qifeng Chen and Hongyu Liu},
-  year   = {2026},
-  url    = {https://auraworld-project.github.io/}
+@misc{zhao2026auraworldagentharnessselfevolving,
+  title={AuraWorld: An Agent Harness for Self-Evolving Code to World},
+  author={Yaqi Zhao and Zeyue Tian and Lin Wang and Mingzhe Zheng and Mengtian Li and Weijia Chen and Ziyu Wan and Qifeng Chen and Hongyu Liu},
+  year={2026},
+  eprint={2612.26709},
+  archivePrefix={arXiv},
+  primaryClass={cs.CV},
+  url={https://arxiv.org/abs/2612.26709},
 }
 ```
